@@ -50,6 +50,8 @@ services:
         sync: false
       - key: LEMONSQUEEZY_MEDICAL_VARIANT_ID
         sync: false
+      - key: LEMONSQUEEZY_DENTAL_VARIANT_ID
+        sync: false
       - key: LEMONSQUEEZY_GENERAL_VARIANT_ID
         sync: false
       - key: LEMONSQUEEZY_WEBHOOK_SECRET

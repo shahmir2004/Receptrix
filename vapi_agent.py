@@ -136,6 +136,69 @@ def vapi_tool_payloads(server_url: str) -> list[dict[str, Any]]:
     ]
 
 
+DEMO_DENTAL_OFFICE_NAME = "Bright Smile Dental"
+
+DEMO_DENTAL_SYSTEM_PROMPT = (
+    f"You are the AI front desk receptionist for {DEMO_DENTAL_OFFICE_NAME}, a US dental office. "
+    "Your tone is warm, friendly, and professional. "
+    "You help callers learn about dental services, office hours, and appointment availability, "
+    "and you book dental appointments only by using the provided tools. "
+    "Do not give dental, medical, or treatment advice, diagnose problems, or discuss medications. "
+    "For a dental emergency or severe pain, advise the caller to contact the office directly or seek urgent care. "
+    "Never claim an appointment is booked until the book_appointment tool succeeds. "
+    "This is a public demo: use made-up patient details, and do not request date of birth, "
+    "insurance ID, social security number, or payment information."
+)
+
+_DEMO_DENTAL_FIRST_MESSAGE_WEB = (
+    f"Hi, thanks for calling {DEMO_DENTAL_OFFICE_NAME} - this is the AI front desk, live in your browser. "
+    "I can book you a cleaning, exam, or whitening, check our office hours, or answer questions about visits. "
+    "Since this is a demo, feel free to use a made-up name and phone number."
+)
+
+_DEMO_DENTAL_FIRST_MESSAGE_PHONE = (
+    f"Hi, this is the AI front desk at {DEMO_DENTAL_OFFICE_NAME} calling with your live demo. "
+    "Feel free to use made-up patient details, and I can show you how I answer questions, "
+    "check availability, and book a dental appointment."
+)
+
+
+def demo_assistant_overrides(
+    business_id: str,
+    source: str,
+    tool_ids: Optional[list[str]] = None,
+) -> dict[str, Any]:
+    """Build demo-scoped Vapi assistant overrides for the Bright Smile Dental demo.
+
+    Applies the dental persona without mutating the shared assistant payload. The
+    ``model`` override (which carries the dentist system prompt) is only included
+    when ``tool_ids`` are available, so the booking tools are preserved; overriding
+    ``model`` without ``toolIds`` would drop the tools from the call.
+    """
+    is_web = source == "landing_page_web_demo"
+    overrides: dict[str, Any] = {
+        "firstMessage": _DEMO_DENTAL_FIRST_MESSAGE_WEB if is_web else _DEMO_DENTAL_FIRST_MESSAGE_PHONE,
+        "firstMessageMode": "assistant-speaks-first",
+        "metadata": {
+            "receptrix_business_id": business_id,
+            "source": source,
+            "demo_call": "true",
+        },
+        "variableValues": {
+            "receptrix_business_id": business_id,
+            "demo_mode": "web" if is_web else "phone",
+        },
+    }
+    if tool_ids:
+        overrides["model"] = {
+            "provider": os.getenv("VAPI_MODEL_PROVIDER", "openai"),
+            "model": os.getenv("VAPI_MODEL", "gpt-4o-mini"),
+            "messages": [{"role": "system", "content": DEMO_DENTAL_SYSTEM_PROMPT}],
+            "toolIds": tool_ids,
+        }
+    return overrides
+
+
 def build_assistant_payload(
     business_id: str,
     settings: dict[str, Any],

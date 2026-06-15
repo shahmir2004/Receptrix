@@ -14,19 +14,30 @@ from supabase_client import get_supabase
 
 
 MEDICAL_CLINIC_PLAN_ID = "medical_clinic_monthly"
+DENTAL_CLINIC_PLAN_ID = "dental_clinic_monthly"
 GENERAL_BUSINESS_PLAN_ID = "general_business_monthly"
 MEDICAL_CLINIC_PRICE_CENTS = 29999
+DENTAL_CLINIC_PRICE_CENTS = 39999
 GENERAL_BUSINESS_PRICE_CENTS = 19999
 
 
 def _plan_for_business_type(business_type: str) -> dict[str, Any]:
-    if (business_type or "").strip().lower() == "general_business":
+    normalized = (business_type or "").strip().lower()
+    if normalized == "general_business":
         return {
             "id": GENERAL_BUSINESS_PLAN_ID,
             "name": "Receptrix General Business",
             "price_cents": GENERAL_BUSINESS_PRICE_CENTS,
             "variant_env": "LEMONSQUEEZY_GENERAL_VARIANT_ID",
             "description": "$199.99/month AI receptionist for service businesses.",
+        }
+    if normalized == "dental_clinic":
+        return {
+            "id": DENTAL_CLINIC_PLAN_ID,
+            "name": "Receptrix Dental Clinic",
+            "price_cents": DENTAL_CLINIC_PRICE_CENTS,
+            "variant_env": "LEMONSQUEEZY_DENTAL_VARIANT_ID",
+            "description": "$399.99/month AI receptionist for US dental clinics.",
         }
     return {
         "id": MEDICAL_CLINIC_PLAN_ID,
@@ -52,6 +63,23 @@ def pricing_plans() -> list[dict[str, Any]]:
             "features": [
                 "Vapi US phone number",
                 "AI receptionist configured for clinics",
+                "Live appointment scheduling into Receptrix",
+                "HIPAA-ready call handling",
+                "Dashboard AI settings and test calls",
+            ],
+        },
+        {
+            "id": DENTAL_CLINIC_PLAN_ID,
+            "name": "Dental Clinic",
+            "business_type": "dental_clinic",
+            "price_cents": DENTAL_CLINIC_PRICE_CENTS,
+            "currency": "USD",
+            "interval": "month",
+            "included_vapi_numbers": 1,
+            "included_voice_minutes": 500,
+            "features": [
+                "Vapi US phone number",
+                "AI receptionist configured for dental offices",
                 "Live appointment scheduling into Receptrix",
                 "HIPAA-ready call handling",
                 "Dashboard AI settings and test calls",
@@ -87,17 +115,26 @@ def get_subscription(business_id: str) -> dict[str, Any]:
     business = sb.table("businesses").select("business_type").eq("id", business_id).limit(1).execute()
     business_type = business.data[0].get("business_type", "medical_clinic") if business.data else "medical_clinic"
     plan = _plan_for_business_type(business_type)
+    plan_summary = {
+        "id": plan["id"],
+        "name": plan["name"],
+        "price_cents": plan["price_cents"],
+        "currency": "USD",
+        "interval": "month",
+    }
     result = sb.table("business_subscriptions").select("*").eq(
         "business_id", business_id
     ).order("updated_at", desc=True).limit(1).execute()
     if result.data:
         sub = result.data[0]
         sub["voice_features_enabled"] = is_subscription_active(sub.get("status"))
+        sub["plan"] = plan_summary
         return sub
     if os.getenv("BYPASS_BILLING_FOR_DEMO", "false").lower() in {"1", "true", "yes", "on"}:
         return {
             "business_id": business_id,
             "plan_id": plan["id"],
+            "plan": plan_summary,
             "status": "active",
             "voice_features_enabled": True,
             "demo_billing_bypass": True,
@@ -105,6 +142,7 @@ def get_subscription(business_id: str) -> dict[str, Any]:
     return {
         "business_id": business_id,
         "plan_id": plan["id"],
+        "plan": plan_summary,
         "status": "pending",
         "voice_features_enabled": False,
     }

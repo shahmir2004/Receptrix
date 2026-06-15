@@ -60,6 +60,7 @@ from billing import (
 from models import BusinessType
 from vapi_agent import (
     build_assistant_payload,
+    demo_assistant_overrides,
     handle_tool_calls,
     provider_call_id,
     vapi_tool_payloads,
@@ -228,6 +229,7 @@ class DemoWebCallConfig(BaseModel):
     public_key: str
     assistant_id: str
     business_id: str
+    assistant_overrides: dict = {}
 
 
 _SESSION_COOKIES = session_cookie_names()
@@ -790,7 +792,7 @@ def _landing_demo_assistant_config() -> tuple[str, str, dict]:
     return business_id, assistant_id, row
 
 
-def _landing_demo_voice_config() -> tuple[str, str, str]:
+def _landing_demo_voice_config() -> tuple[str, str, str, list]:
     business_id, assistant_id, row = _landing_demo_assistant_config()
     phone_number_id = os.getenv("VAPI_DEMO_PHONE_NUMBER_ID", "").strip() or (row.get("vapi_phone_number_id") or "")
     if not phone_number_id:
@@ -798,7 +800,8 @@ def _landing_demo_voice_config() -> tuple[str, str, str]:
             status_code=503,
             detail="Phone demo calling is not configured yet. Set VAPI_DEMO_PHONE_NUMBER_ID or provision the demo business voice line.",
         )
-    return business_id, assistant_id, phone_number_id
+    tool_ids = row.get("vapi_tool_ids") or []
+    return business_id, assistant_id, phone_number_id, tool_ids
 
 
 async def _ensure_vapi_tools(
@@ -1010,25 +1013,16 @@ async def start_landing_demo_call(request: Request, req: DemoCallRequest):
         raise HTTPException(status_code=422, detail="Confirm consent to receive one automated demo call.")
 
     customer_phone = _normalize_customer_phone(req.customer_phone)
-    business_id, assistant_id, phone_number_id = _landing_demo_voice_config()
+    business_id, assistant_id, phone_number_id, tool_ids = _landing_demo_voice_config()
 
+    overrides = demo_assistant_overrides(business_id, "landing_page_demo", tool_ids)
     try:
         call = await VapiClient().create_call({
             "assistantId": assistant_id,
             "phoneNumberId": phone_number_id,
             "customer": {"number": customer_phone},
-            "assistantOverrides": {
-                "firstMessage": (
-                    "Hi, this is Receptrix calling with your live AI receptionist demo. "
-                    "Please use fake patient details during this demo, and I can show you how I answer questions, "
-                    "check availability, and book a test appointment."
-                )
-            },
-            "metadata": {
-                "receptrix_business_id": business_id,
-                "source": "landing_page_demo",
-                "demo_call": "true",
-            },
+            "assistantOverrides": overrides,
+            "metadata": overrides["metadata"],
         })
         return {
             "success": True,
@@ -1055,11 +1049,14 @@ async def get_landing_demo_web_call_config(request: Request):
     if not public_key:
         raise HTTPException(status_code=503, detail="Vapi public key is not configured yet.")
 
-    business_id, assistant_id, _ = _landing_demo_assistant_config()
+    business_id, assistant_id, row = _landing_demo_assistant_config()
     return {
         "public_key": public_key,
         "assistant_id": assistant_id,
         "business_id": business_id,
+        "assistant_overrides": demo_assistant_overrides(
+            business_id, "landing_page_web_demo", row.get("vapi_tool_ids")
+        ),
     }
 
 
@@ -1450,6 +1447,7 @@ async def health_check():
             "LEMONSQUEEZY_API_KEY",
             "LEMONSQUEEZY_STORE_ID",
             "LEMONSQUEEZY_MEDICAL_VARIANT_ID",
+            "LEMONSQUEEZY_DENTAL_VARIANT_ID",
             "LEMONSQUEEZY_GENERAL_VARIANT_ID",
             "LEMONSQUEEZY_WEBHOOK_SECRET",
         )

@@ -41,6 +41,7 @@ BYPASS_BILLING_FOR_DEMO=false
 LEMONSQUEEZY_API_KEY=<lemon squeezy api key>
 LEMONSQUEEZY_STORE_ID=<lemon squeezy store id>
 LEMONSQUEEZY_MEDICAL_VARIANT_ID=<medical clinic monthly variant id>
+LEMONSQUEEZY_DENTAL_VARIANT_ID=<dental clinic monthly variant id>
 LEMONSQUEEZY_GENERAL_VARIANT_ID=<general business monthly variant id>
 LEMONSQUEEZY_WEBHOOK_SECRET=<long random secret>
 LEMONSQUEEZY_TEST_MODE=true

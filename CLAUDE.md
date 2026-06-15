@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with th
 
 ## What Receptrix Is
 
-Receptrix is a multi-tenant AI voice receptionist SaaS for clinics and service businesses. A clinic activates the $299.99/month Lemon Squeezy plan; a general business activates the $199.99/month plan. Each business provisions a Vapi-owned US phone number, configures its AI receptionist, and books appointments into Supabase-scoped tenant data.
+Receptrix is a multi-tenant AI voice receptionist SaaS for clinics and service businesses. A medical clinic activates the $299.99/month Lemon Squeezy plan; a dental clinic activates the $399.99/month plan; a general business activates the $199.99/month plan. Each business provisions a Vapi-owned US phone number, configures its AI receptionist, and books appointments into Supabase-scoped tenant data.
 
 ## Development Commands
 
@@ -70,6 +70,7 @@ Required backend env vars:
 - `LEMONSQUEEZY_API_KEY`
 - `LEMONSQUEEZY_STORE_ID`
 - `LEMONSQUEEZY_MEDICAL_VARIANT_ID`
+- `LEMONSQUEEZY_DENTAL_VARIANT_ID`
 - `LEMONSQUEEZY_GENERAL_VARIANT_ID`
 - `LEMONSQUEEZY_WEBHOOK_SECRET`
 - `SERVER_URL`

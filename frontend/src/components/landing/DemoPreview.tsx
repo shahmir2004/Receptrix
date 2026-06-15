@@ -29,6 +29,7 @@ interface WebCallConfig {
   public_key: string;
   assistant_id: string;
   business_id: string;
+  assistant_overrides: Record<string, unknown>;
 }
 
 interface TranscriptLine {
@@ -172,20 +173,7 @@ export default function DemoPreview() {
       attachVapiEvents(vapi);
       vapiRef.current = vapi;
 
-      await vapi.start(data.assistant_id, {
-        firstMessage:
-          'Hi, this is Receptrix. I am live in your browser now. Ask me to book a fake appointment, check clinic hours, or explain how I handle calls.',
-        firstMessageMode: 'assistant-speaks-first',
-        metadata: {
-          receptrix_business_id: data.business_id,
-          source: 'landing_page_web_demo',
-          demo_call: 'true',
-        },
-        variableValues: {
-          receptrix_business_id: data.business_id,
-          demo_mode: 'web',
-        },
-      });
+      await vapi.start(data.assistant_id, data.assistant_overrides);
     } catch (error) {
       vapi?.stop();
       vapiRef.current?.stop();
@@ -217,7 +205,7 @@ export default function DemoPreview() {
             Speak With Receptrix Right Here
           </h2>
           <p className="text-white/40 text-lg">
-            Press the button and the AI receptionist starts talking in your browser
+            Press the button and the Bright Smile Dental front desk starts talking in your browser
           </p>
         </motion.div>
 
@@ -266,8 +254,8 @@ export default function DemoPreview() {
                 ) : (
                   <p className="text-sm text-white/70 leading-relaxed">
                     {assistantSpeaking
-                      ? 'Receptrix is speaking now.'
-                      : 'Start the live demo and ask about booking a fake appointment, clinic hours, or call handoff.'}
+                      ? 'The dental front desk is speaking now.'
+                      : 'Start the live demo and ask about booking a cleaning or exam, checking office hours, or a call handoff.'}
                   </p>
                 )}
               </div>
@@ -275,7 +263,7 @@ export default function DemoPreview() {
 
             <div className="flex items-center gap-2 px-5 py-4 border-t border-white/[0.05]">
               {[
-                { icon: Calendar, label: 'Book Appt' },
+                { icon: Calendar, label: 'Book Cleaning' },
                 { icon: PhoneIncoming, label: 'Callback' },
                 { icon: CheckCircle, label: 'Resolve' },
               ].map(({ icon: Icon, label }) => (

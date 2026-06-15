@@ -9,9 +9,24 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 
+interface SubscriptionPlan {
+  id: string;
+  name: string;
+  price_cents: number;
+  currency?: string;
+  interval?: string;
+}
+
 interface Subscription {
   status: string;
   voice_features_enabled?: boolean;
+  plan?: SubscriptionPlan;
+}
+
+function formatPlanPrice(plan?: SubscriptionPlan) {
+  if (!plan) return '$299.99/mo';
+  const amount = (plan.price_cents / 100).toFixed(2);
+  return `$${amount}/${plan.interval === 'month' ? 'mo' : plan.interval || 'mo'}`;
 }
 
 interface VoiceState {
@@ -200,8 +215,8 @@ export function AIReceptionistPanel() {
               {subscription?.status || 'pending'}
             </Badge>
           </div>
-          <p className="text-2xl font-bold text-white">$299.99/mo</p>
-          <p className="mt-1 text-sm text-white/45">Clinic plan</p>
+          <p className="text-2xl font-bold text-white">{formatPlanPrice(subscription?.plan)}</p>
+          <p className="mt-1 text-sm text-white/45">{subscription?.plan?.name || 'Clinic plan'}</p>
           {!billingActive && (
             <Button onClick={startCheckout} disabled={billing} className="mt-4 w-full bg-indigo-600 text-white hover:bg-indigo-700">
               {billing ? 'Opening...' : 'Activate Billing'}

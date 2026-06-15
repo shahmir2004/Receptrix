@@ -8,7 +8,6 @@ const tiers = [
     price: '$299.99',
     period: 'month',
     description: 'For US clinics launching an AI receptionist with live appointment scheduling',
-    popular: true,
     features: [
       '3-day free trial included',
       '1 Vapi-owned US phone number',
@@ -21,6 +20,26 @@ const tiers = [
       'Priority onboarding support',
     ],
     ctaLabel: 'Start Clinic Setup',
+    ctaTo: '/signup',
+  },
+  {
+    name: 'Dental Clinic',
+    price: '$399.99',
+    period: 'month',
+    description: 'For dental offices that want an AI front desk booking cleanings, exams, and visits',
+    popular: true,
+    features: [
+      '3-day free trial included',
+      '1 Vapi-owned US phone number',
+      'AI receptionist configured for dental offices',
+      'Live appointment booking into Receptrix',
+      'Dental services, hours, and greeting controls',
+      'Dashboard test-call workflow',
+      'HIPAA-ready no-recording call handling',
+      '500 Vapi voice minutes included',
+      'Priority onboarding support',
+    ],
+    ctaLabel: 'Start Dental Setup',
     ctaTo: '/signup',
   },
   {
@@ -60,7 +79,7 @@ export default function Pricing() {
           <h2 className="font-display text-4xl md:text-5xl font-extrabold text-white tracking-tight mb-4">
             Reception-ready pricing. <span className="text-white/30">Built for live calls.</span>
           </h2>
-          <p className="text-white/40 text-lg">Two monthly plans, both with a 3-day free trial.</p>
+          <p className="text-white/40 text-lg">Three monthly plans, each with a 3-day free trial.</p>
         </motion.div>
 
         <motion.div
@@ -68,7 +87,7 @@ export default function Pricing() {
           initial="initial"
           whileInView="animate"
           viewport={{ once: true, margin: '-50px' }}
-          className="mx-auto grid max-w-5xl grid-cols-1 gap-5 items-start md:grid-cols-2"
+          className="mx-auto grid max-w-6xl grid-cols-1 gap-5 items-start md:grid-cols-3"
         >
           {tiers.map((tier) => (
             <motion.div key={tier.name} variants={fadeUp}>
