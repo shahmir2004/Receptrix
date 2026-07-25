@@ -32,11 +32,12 @@ export default function LiveDemo() {
     return () => clearInterval(id);
   }, [isLive]);
 
-  // Reset the clock when a new call starts rather than when the last one ends,
+  // Reset the clock as a new call starts rather than when the last one ends,
   // so the final duration stays on screen after hanging up.
-  useEffect(() => {
-    if (status === 'connecting') setSecs(0);
-  }, [status]);
+  function handleStart() {
+    setSecs(0);
+    start();
+  }
 
   const statusLabel =
     status === 'connecting'
@@ -133,7 +134,7 @@ export default function LiveDemo() {
           <div className="mt-[26px] text-center">
             <button
               type="button"
-              onClick={isLive ? stop : start}
+              onClick={isLive ? stop : handleStart}
               disabled={isBusy}
               className={cn(
                 'inline-flex h-[54px] min-w-[220px] items-center justify-center gap-2 rounded-card',

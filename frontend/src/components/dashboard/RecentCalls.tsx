@@ -1,117 +1,124 @@
 import { useEffect, useState } from 'react';
-import { Phone } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
+import { Check, Info, PhoneMissed, RefreshCw } from 'lucide-react';
 import { authedRequest } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
-import { formatPhoneNumber, formatDateTime, capitalize } from '@/lib/format';
-import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
+import { useDashboardRefresh } from '@/lib/dashboard-refresh';
+import { formatPhoneNumber, formatDuration } from '@/lib/format';
+import { Panel, PanelHeader } from '@/components/ui/panel';
 
 interface Call {
-  call_id?: string;
+  id?: number;
   caller_phone: string;
-  started_at: string;
   call_status: string;
+  started_at: string;
+  duration_seconds?: number | null;
+  appointment_created?: boolean;
 }
 
-const statusColors: Record<string, string> = {
-  completed: 'bg-green-500/10 text-green-400 border-green-500/20',
-  confirmed: 'bg-green-500/10 text-green-400 border-green-500/20',
-  pending: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
-  'in-progress': 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
-  cancelled: 'bg-red-500/10 text-red-400 border-red-500/20',
-  missed: 'bg-red-500/10 text-red-400 border-red-500/20',
-  failed: 'bg-red-500/10 text-red-400 border-red-500/20',
-};
-
-interface RecentCallsProps {
-  refreshKey?: number;
+/**
+ * Outcome is derived from status flags rather than the call summary — clinic
+ * lines run HIPAA-aware, so no call content is surfaced here.
+ */
+function outcomeOf(call: Call) {
+  if (call.appointment_created) {
+    return { icon: Check, label: 'Booked an appointment', tone: 'bg-accent-soft text-accent-deep' };
+  }
+  switch (call.call_status?.toLowerCase()) {
+    case 'completed':
+      return { icon: Info, label: 'Answered', tone: 'bg-surface2 text-ink2' };
+    case 'missed':
+    case 'failed':
+      return { icon: PhoneMissed, label: 'Not completed', tone: 'bg-warn-soft text-warn' };
+    default:
+      return { icon: RefreshCw, label: 'In progress', tone: 'bg-primary-soft text-primary' };
+  }
 }
 
-export function RecentCalls({ refreshKey }: RecentCallsProps) {
+function callTime(startedAt: string) {
+  if (!startedAt) return '';
+  return new Date(startedAt).toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+export function RecentCalls() {
   const { hasActiveBusinessContext } = useAuth();
-  const [calls, setCalls] = useState<Call[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { refreshKey } = useDashboardRefresh();
+  const hasBusiness = hasActiveBusinessContext();
+  // null means "not fetched yet" — keeps loading state out of the effect body.
+  const [fetched, setFetched] = useState<Call[] | null>(null);
 
   useEffect(() => {
-    if (!hasActiveBusinessContext()) {
-      setCalls([]);
-      setLoading(false);
-      return;
-    }
+    if (!hasBusiness) return;
 
     let cancelled = false;
-
-    async function fetchCalls() {
-      setLoading(true);
-      try {
-        const data = await authedRequest<{ calls: Call[] }>('/calls?limit=5', { method: 'GET' });
-        if (!cancelled) setCalls(data.calls || []);
-      } catch (error) {
+    authedRequest<{ calls: Call[] }>('/calls?limit=4', { method: 'GET' })
+      .then((data) => {
+        if (!cancelled) setFetched(data.calls || []);
+      })
+      .catch((error) => {
         console.error('Failed to load recent calls:', error);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
+        if (!cancelled) setFetched([]);
+      });
 
-    fetchCalls();
-    return () => { cancelled = true; };
-  }, [hasActiveBusinessContext, refreshKey]);
+    return () => {
+      cancelled = true;
+    };
+  }, [hasBusiness, refreshKey]);
 
-  const hasBusiness = hasActiveBusinessContext();
+  const calls = hasBusiness ? (fetched ?? []) : [];
+  const loading = hasBusiness && fetched === null;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.3, duration: 0.35 }}
-      className="rounded-xl bg-white/[0.03] border border-white/[0.07] backdrop-blur-sm"
-    >
-      {/* Header */}
-      <div className="flex items-center gap-2.5 border-b border-white/[0.07] px-5 py-4">
-        <div className="h-4 w-1 rounded-full bg-indigo-500" />
-        <Phone className="h-4 w-4 text-indigo-400" />
-        <h3 className="text-sm font-semibold text-white">Recent Calls</h3>
-      </div>
+    <Panel>
+      <PanelHeader
+        title="Recent calls"
+        action={
+          <Link
+            to="/calls"
+            className="shrink-0 text-[12.5px] font-semibold text-primary hover:opacity-80"
+          >
+            All →
+          </Link>
+        }
+      />
 
-      {/* Content */}
-      <div className="p-5">
-        {!hasBusiness ? (
-          <p className="text-sm text-white/35">
-            Create your business in Settings to start tracking calls.
-          </p>
-        ) : loading ? (
-          <div className="flex items-center justify-center py-8">
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
-          </div>
+      <div className="px-2.5 pb-3.5 pt-2">
+        {loading ? (
+          <p className="px-3 py-8 text-center text-[13px] text-ink3">Loading…</p>
         ) : calls.length === 0 ? (
-          <p className="text-sm text-white/35">No recent calls</p>
+          <p className="px-3 py-8 text-center text-[13px] text-ink3">No calls yet.</p>
         ) : (
-          <ul className="space-y-3">
-            {calls.map((call, i) => (
-              <li
-                key={call.call_id || i}
-                className="flex items-center gap-3 rounded-lg bg-white/[0.02] border border-white/[0.05] px-4 py-3"
+          calls.map((call, index) => {
+            const outcome = outcomeOf(call);
+            const Icon = outcome.icon;
+            return (
+              <div
+                key={call.id ?? index}
+                className="flex items-center gap-3 rounded-control px-3 py-[11px] transition-colors hover:bg-surface2"
               >
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-white truncate">
-                    {formatPhoneNumber(call.caller_phone) || 'Unknown'}
-                  </p>
-                  <p className="text-xs text-white/45">{formatDateTime(call.started_at)}</p>
-                </div>
-                <Badge
-                  className={cn(
-                    'text-[10px] border rounded-full px-2 py-0.5',
-                    statusColors[call.call_status] || statusColors.pending
-                  )}
+                <div
+                  className={`flex size-[30px] shrink-0 items-center justify-center rounded-chip ${outcome.tone}`}
                 >
-                  {capitalize(call.call_status)}
-                </Badge>
-              </li>
-            ))}
-          </ul>
+                  <Icon className="size-[14px]" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[13px] font-semibold text-ink">{outcome.label}</div>
+                  <div className="truncate text-[11.5px] font-medium text-ink3">
+                    {callTime(call.started_at)}
+                    {call.caller_phone ? ` · ${formatPhoneNumber(call.caller_phone)}` : ''}
+                  </div>
+                </div>
+                <span className="shrink-0 font-mono text-[11px] font-semibold text-ink3">
+                  {call.duration_seconds ? formatDuration(call.duration_seconds) : '—'}
+                </span>
+              </div>
+            );
+          })
         )}
       </div>
-    </motion.div>
+    </Panel>
   );
 }

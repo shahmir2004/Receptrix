@@ -1,122 +1,102 @@
 import { useEffect, useState } from 'react';
-import { Calendar, Clock } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { authedRequest } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { useDashboardRefresh } from '@/lib/dashboard-refresh';
 import { formatTime, capitalize } from '@/lib/format';
-import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
+import { initialsOf } from '@/lib/dashboard-nav';
+import { statusTone } from '@/lib/status-tone';
+import { Panel, PanelHeader } from '@/components/ui/panel';
+import { Pill } from '@/components/ui/pill';
 
 interface Appointment {
-  appointment_id?: string;
+  id?: number;
   caller_name: string;
   service_name: string;
   appointment_time: string;
+  duration_minutes?: number;
   status: string;
 }
 
-const statusColors: Record<string, string> = {
-  confirmed: 'bg-green-500/10 text-green-400 border-green-500/20',
-  completed: 'bg-green-500/10 text-green-400 border-green-500/20',
-  pending: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
-  cancelled: 'bg-red-500/10 text-red-400 border-red-500/20',
-  missed: 'bg-red-500/10 text-red-400 border-red-500/20',
-};
-
-interface TodaysScheduleProps {
-  refreshKey?: number;
-}
-
-export function TodaysSchedule({ refreshKey }: TodaysScheduleProps) {
+export function TodaysSchedule() {
   const { hasActiveBusinessContext } = useAuth();
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { refreshKey } = useDashboardRefresh();
+  const hasBusiness = hasActiveBusinessContext();
+  // null means "not fetched yet" — keeps loading state out of the effect body.
+  const [fetched, setFetched] = useState<Appointment[] | null>(null);
 
   useEffect(() => {
-    if (!hasActiveBusinessContext()) {
-      setAppointments([]);
-      setLoading(false);
-      return;
-    }
+    if (!hasBusiness) return;
 
     let cancelled = false;
+    const today = new Date().toISOString().split('T')[0];
 
-    async function fetchAppointments() {
-      setLoading(true);
-      try {
-        const today = new Date().toISOString().split('T')[0];
-        const data = await authedRequest<{ appointments: Appointment[] }>(
-          `/appointments?date=${today}`,
-          { method: 'GET' }
-        );
-        if (!cancelled) setAppointments(data.appointments || []);
-      } catch (error) {
-        console.error('Failed to load today\'s schedule:', error);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
+    authedRequest<{ appointments: Appointment[] }>(`/appointments?date=${today}`, {
+      method: 'GET',
+    })
+      .then((data) => {
+        if (!cancelled) setFetched(data.appointments || []);
+      })
+      .catch((error) => {
+        console.error("Failed to load today's schedule:", error);
+        if (!cancelled) setFetched([]);
+      });
 
-    fetchAppointments();
-    return () => { cancelled = true; };
-  }, [hasActiveBusinessContext, refreshKey]);
+    return () => {
+      cancelled = true;
+    };
+  }, [hasBusiness, refreshKey]);
 
-  const hasBusiness = hasActiveBusinessContext();
+  const appointments = hasBusiness ? (fetched ?? []) : [];
+  const loading = hasBusiness && fetched === null;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.2, duration: 0.35 }}
-      className="rounded-xl bg-white/[0.03] border border-white/[0.07] backdrop-blur-sm"
-    >
-      {/* Header */}
-      <div className="flex items-center gap-2.5 border-b border-white/[0.07] px-5 py-4">
-        <div className="h-4 w-1 rounded-full bg-indigo-500" />
-        <Calendar className="h-4 w-4 text-indigo-400" />
-        <h3 className="text-sm font-semibold text-white">Today's Schedule</h3>
-      </div>
+    <Panel>
+      <PanelHeader
+        title="Today's schedule"
+        action={
+          <Link
+            to="/dashboard/schedule"
+            className="shrink-0 text-[12.5px] font-semibold text-primary hover:opacity-80"
+          >
+            Chair view →
+          </Link>
+        }
+      />
 
-      {/* Content */}
-      <div className="p-5">
-        {!hasBusiness ? (
-          <p className="text-sm text-white/35">
-            Create your business in Settings to start receiving appointments.
-          </p>
-        ) : loading ? (
-          <div className="flex items-center justify-center py-8">
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
-          </div>
+      <div className="px-2.5 pb-3.5 pt-2">
+        {loading ? (
+          <p className="px-3 py-8 text-center text-[13px] text-ink3">Loading…</p>
         ) : appointments.length === 0 ? (
-          <p className="text-sm text-white/35">No appointments scheduled for today</p>
+          <p className="px-3 py-8 text-center text-[13px] text-ink3">
+            Nothing on the books for today.
+          </p>
         ) : (
-          <ul className="space-y-3">
-            {appointments.map((apt, i) => (
-              <li
-                key={apt.appointment_id || i}
-                className="flex items-center gap-3 rounded-lg bg-white/[0.02] border border-white/[0.05] px-4 py-3"
-              >
-                <div className="flex items-center gap-1.5 shrink-0 text-xs text-white/50">
-                  <Clock className="h-3.5 w-3.5" />
-                  <span className="font-mono">{formatTime(apt.appointment_time)}</span>
+          appointments.map((appointment, index) => (
+            <div
+              key={appointment.id ?? index}
+              className="flex items-center gap-3.5 rounded-control p-3 transition-colors hover:bg-surface2"
+            >
+              <span className="w-[62px] shrink-0 font-mono text-[12px] font-bold text-primary">
+                {formatTime(appointment.appointment_time)}
+              </span>
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-chip border border-border2 bg-surface2 text-[11px] font-bold text-ink2">
+                {initialsOf(appointment.caller_name)}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[13.5px] font-semibold text-ink">
+                  {appointment.caller_name}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-white truncate">{apt.caller_name}</p>
-                  <p className="text-xs text-white/45 truncate">{apt.service_name}</p>
+                <div className="truncate text-[12px] font-medium text-ink3">
+                  {appointment.service_name}
+                  {appointment.duration_minutes ? ` · ${appointment.duration_minutes} min` : ''}
                 </div>
-                <Badge
-                  className={cn(
-                    'text-[10px] border rounded-full px-2 py-0.5',
-                    statusColors[apt.status] || statusColors.pending
-                  )}
-                >
-                  {capitalize(apt.status)}
-                </Badge>
-              </li>
-            ))}
-          </ul>
+              </div>
+              <Pill tone={statusTone(appointment.status)}>{capitalize(appointment.status)}</Pill>
+            </div>
+          ))
         )}
       </div>
-    </motion.div>
+    </Panel>
   );
 }
