@@ -3,21 +3,39 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#06060b" />
-    <title>Receptrix — AI Receptionist That Never Sleeps</title>
-    <meta name="description" content="Receptrix handles every call, books appointments, and qualifies leads 24/7 with natural AI voice technology. Start free today." />
+    <!-- Apply the stored theme before first paint so there is no flash.
+         Storage key and default must stay in sync with src/lib/theme.ts. -->
+    <script>
+      (function () {
+        var mode = 'light';
+        try {
+          var stored = localStorage.getItem('receptrix-theme');
+          if (stored === 'light' || stored === 'dark' || stored === 'system') mode = stored;
+        } catch (e) {
+          /* localStorage blocked — stay on the light default */
+        }
+        document.documentElement.dataset.theme =
+          mode === 'system'
+            ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : mode;
+      })();
+    </script>
+    <meta name="theme-color" content="#F0F5F7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0B1620" media="(prefers-color-scheme: dark)" />
+    <title>Receptrix — The always-on front desk for dental practices</title>
+    <meta name="description" content="Receptrix answers every call, books the appointment, and follows up automatically — so your practice stops losing patients to voicemail." />
     <!-- Favicon & app icons -->
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon-dark.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon-dark.svg" media="(prefers-color-scheme: dark)" />
     <link rel="apple-touch-icon" href="/logo-icon.svg" />
     <!-- OG / social -->
-    <meta property="og:title" content="Receptrix — AI Receptionist That Never Sleeps" />
-    <meta property="og:description" content="Handles every call, books appointments, and qualifies leads 24/7 with natural AI voice." />
+    <meta property="og:title" content="Receptrix — The always-on front desk for dental practices" />
+    <meta property="og:description" content="Answers every call, books the appointment, and follows up automatically. Live in under 20 minutes." />
     <meta property="og:image" content="/logo-icon.svg" />
     <meta property="og:type" content="website" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="root"></div>
