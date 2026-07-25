@@ -1,3 +1,4 @@
+import { CALL_TYPE_PHOTOS } from '@/lib/practice-photos';
 import { StripePlaceholder } from './StripePlaceholder';
 
 const CALL_TYPES = [
@@ -118,7 +119,12 @@ export default function StickyScroll() {
               key={card.title}
               className="overflow-hidden rounded-panel border border-border bg-surface shadow-card transition-transform duration-200 hover:-translate-y-[3px]"
             >
-              <StripePlaceholder label={card.img} size="sm" className="h-[104px]" />
+              <StripePlaceholder
+                label={card.img}
+                photo={CALL_TYPE_PHOTOS[card.img]}
+                size="sm"
+                className="h-[104px]"
+              />
               <CardBody {...card} />
             </div>
           ))}

@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react';
 import { useAnimatedCounter } from '@/hooks/use-animated-counter';
 import { PulseDot } from '@/components/ui/pulse-dot';
+import { HERO_PHOTO } from '@/lib/practice-photos';
 import { StripePlaceholder } from './StripePlaceholder';
 
 /** Annual revenue a practice loses to voicemail — the figure the hero counts up to. */
@@ -57,6 +58,7 @@ export default function Hero() {
         <div className="px-5 pb-14 md:px-8 wide:py-[34px] wide:pl-6">
           <StripePlaceholder
             label="warm practice / front-desk photo"
+            photo={HERO_PHOTO}
             className="h-full min-h-[300px] rounded-feature border border-border wide:min-h-[440px]"
           >
             <div className="absolute right-[22px] top-[22px] inline-flex items-center gap-2 rounded-full bg-surface px-3.5 py-2.5 text-[12.5px] font-semibold text-ink shadow-card">
