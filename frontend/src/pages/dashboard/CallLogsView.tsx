@@ -3,7 +3,7 @@ import { authedRequest } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useDashboardRefresh } from '@/lib/dashboard-refresh';
 import { formatPhoneNumber, formatDuration } from '@/lib/format';
-import { Panel, PanelHeader, SampleBadge } from '@/components/ui/panel';
+import { Panel, PanelHeader, PreviewBadge } from '@/components/ui/panel';
 import { Pill, type PillProps } from '@/components/ui/pill';
 import { Cell, TableEmpty, TableHead, TableRow } from '@/components/ui/data-table';
 
@@ -112,7 +112,7 @@ export default function CallLogsView() {
           >
             <div className="flex items-start justify-between gap-2">
               <div className="text-[12px] font-medium text-ink3">{kpi.label}</div>
-              {kpi.sample && <SampleBadge />}
+              {kpi.sample && <PreviewBadge note="call logs do not record a transfer outcome yet" />}
             </div>
             <div className="mb-1 mt-[5px] text-kpi-sm font-bold text-ink lg:text-[28px]">
               {kpi.value}

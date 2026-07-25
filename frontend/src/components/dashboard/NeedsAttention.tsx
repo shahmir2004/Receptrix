@@ -1,4 +1,4 @@
-import { Panel, SampleBadge } from '@/components/ui/panel';
+import { Panel, PreviewBadge } from '@/components/ui/panel';
 
 /**
  * Nothing backs this panel yet — there is no triage, waitlist or insurance
@@ -34,7 +34,7 @@ export function NeedsAttention() {
           <h2 className="text-panel-title font-bold text-ink">Needs your attention</h2>
           <p className="mt-1 text-[12.5px] text-ink3">Receptrix handled the rest.</p>
         </div>
-        <SampleBadge />
+        <PreviewBadge note="triage, waitlist and insurance checks ship later" />
       </div>
 
       <div className="mt-3.5 flex flex-col gap-2.5">

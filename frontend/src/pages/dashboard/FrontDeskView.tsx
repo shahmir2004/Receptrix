@@ -1,4 +1,4 @@
-import { Panel, SampleBadge } from '@/components/ui/panel';
+import { Panel, PreviewBadge } from '@/components/ui/panel';
 import { Pill } from '@/components/ui/pill';
 import { AIReceptionistPanel, ServicesEditor, WorkingHoursForm } from '@/components/settings';
 
@@ -31,7 +31,7 @@ export default function FrontDeskView() {
                 What Receptrix does when a call sounds urgent.
               </p>
             </div>
-            <SampleBadge />
+            <PreviewBadge note="escalation rules become editable in a later release" />
           </div>
           <div className="mt-4 flex flex-col gap-2.5">
             {ESCALATION.map((item) => (

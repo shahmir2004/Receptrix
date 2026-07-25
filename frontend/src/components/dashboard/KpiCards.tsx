@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { authedRequest } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useDashboardRefresh } from '@/lib/dashboard-refresh';
-import { SampleBadge } from '@/components/ui/panel';
+import { PreviewBadge } from '@/components/ui/panel';
 import { cn } from '@/lib/utils';
 
 interface Stats {
@@ -26,6 +26,8 @@ interface Kpi {
   positive?: boolean;
   /** True while no endpoint backs this figure. */
   sample?: boolean;
+  /** Why it is still a preview, shown on hover. */
+  note?: string;
 }
 
 function buildKpis(stats: Stats): Kpi[] {
@@ -49,9 +51,21 @@ function buildKpis(stats: Stats): Kpi[] {
       positive: stats.today_appointments > 0,
     },
     // Chair occupancy needs operatory data the API does not model yet.
-    { label: 'Chairs filled', value: '92%', delta: '2 open slots left', sample: true },
+    {
+      label: 'Chairs filled',
+      value: '92%',
+      delta: '2 open slots left',
+      sample: true,
+      note: 'needs operatory data on appointments',
+    },
     // Recovered revenue needs procedure fees tied to booked calls.
-    { label: 'Revenue recovered', value: '$8.4k', delta: 'this month', sample: true },
+    {
+      label: 'Revenue recovered',
+      value: '$8.4k',
+      delta: 'this month',
+      sample: true,
+      note: 'needs procedure fees tied to booked calls',
+    },
   ];
 }
 
@@ -85,7 +99,7 @@ export function KpiCards() {
         >
           <div className="flex items-start justify-between gap-2">
             <div className="text-[12px] font-medium text-ink3">{kpi.label}</div>
-            {kpi.sample && <SampleBadge />}
+            {kpi.sample && <PreviewBadge note={kpi.note} />}
           </div>
           <div className="mb-1 mt-[5px] text-kpi-sm font-bold text-ink lg:text-kpi">
             {kpi.value}

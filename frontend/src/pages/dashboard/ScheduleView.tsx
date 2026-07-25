@@ -4,7 +4,7 @@ import { authedRequest } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useDashboardRefresh } from '@/lib/dashboard-refresh';
 import { formatTime } from '@/lib/format';
-import { Panel, SampleBadge } from '@/components/ui/panel';
+import { Panel, PreviewBadge } from '@/components/ui/panel';
 
 interface Appointment {
   id: number;
@@ -127,7 +127,7 @@ export default function ScheduleView() {
       </div>
 
       <div className="flex items-center gap-2 border-b border-border2 bg-surface2 px-5 py-3">
-        <SampleBadge />
+        <PreviewBadge note="operatory assignment ships with the scheduling release" />
         <p className="text-[11.5px] text-ink3">
           One column until appointments carry an operatory. Times and patients below are real.
         </p>

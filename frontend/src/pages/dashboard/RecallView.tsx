@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { initialsOf } from '@/lib/dashboard-nav';
-import { Panel, PanelHeader, SampleBadge } from '@/components/ui/panel';
+import { Panel, PanelHeader, PreviewBadge } from '@/components/ui/panel';
 import { Pill, type PillProps } from '@/components/ui/pill';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
 
@@ -78,7 +78,7 @@ export default function RecallView() {
           <PanelHeader
             title="Recall due"
             sub="Patients overdue for a hygiene visit."
-            action={<SampleBadge />}
+            action={<PreviewBadge note="ships with the recall release" />}
           />
           <div className="px-2.5 pb-3.5 pt-2">
             {RECALLS.map((patient) => (
@@ -107,7 +107,7 @@ export default function RecallView() {
                 Open slots offered to your waitlist automatically.
               </p>
             </div>
-            <SampleBadge />
+            <PreviewBadge note="ships with the recall release" />
           </div>
           <div className="mt-4 flex flex-col gap-2.5">
             {NO_SHOWS.map((slot) => (
@@ -138,7 +138,7 @@ export default function RecallView() {
                 Sent automatically the evening after an appointment.
               </p>
             </div>
-            <SampleBadge />
+            <PreviewBadge note="ships with the recall release" />
           </div>
 
           <div className="my-[18px] grid grid-cols-3 gap-3">
@@ -176,7 +176,7 @@ export default function RecallView() {
         <Panel className="p-5">
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-panel-title font-bold text-ink">Automations</h2>
-            <SampleBadge />
+            <PreviewBadge note="ships with the recall release" />
           </div>
           <div className="mt-4 flex flex-col gap-3">
             {AUTOMATIONS.map((automation) => (

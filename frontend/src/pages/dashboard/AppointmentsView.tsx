@@ -6,7 +6,7 @@ import { useToast } from '@/lib/toast-context';
 import { useDashboardRefresh } from '@/lib/dashboard-refresh';
 import { formatTime, formatPhoneNumber, capitalize } from '@/lib/format';
 import { statusTone } from '@/lib/status-tone';
-import { Panel, SampleBadge } from '@/components/ui/panel';
+import { Panel, PreviewBadge } from '@/components/ui/panel';
 import { Pill } from '@/components/ui/pill';
 import { Cell, TableEmpty, TableHead, TableRow } from '@/components/ui/data-table';
 import { cn } from '@/lib/utils';
@@ -183,7 +183,7 @@ export default function AppointmentsView() {
             <Cell label="Insurance">
               <div className="flex items-center gap-1.5">
                 <Pill tone="muted">Unverified</Pill>
-                <SampleBadge />
+                <PreviewBadge note="chair and insurance fields ship with the scheduling release" />
               </div>
             </Cell>
 
