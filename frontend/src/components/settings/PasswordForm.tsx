@@ -49,11 +49,11 @@ export function PasswordForm() {
   }
 
   return (
-    <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6">
-      <h3 className="text-lg font-semibold text-white mb-4">Change Password</h3>
+    <div className="rounded-2xl border border-border bg-surface p-6">
+      <h3 className="text-lg font-semibold text-ink mb-4">Change Password</h3>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="current-password" className="text-white/70">
+          <Label htmlFor="current-password" className="text-ink2">
             Current Password
           </Label>
           <Input
@@ -65,7 +65,7 @@ export function PasswordForm() {
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="new-password" className="text-white/70">
+          <Label htmlFor="new-password" className="text-ink2">
             New Password
           </Label>
           <Input
@@ -79,7 +79,7 @@ export function PasswordForm() {
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="confirm-password" className="text-white/70">
+          <Label htmlFor="confirm-password" className="text-ink2">
             Confirm New Password
           </Label>
           <Input
@@ -91,7 +91,7 @@ export function PasswordForm() {
             minLength={8}
           />
         </div>
-        <Button type="submit" disabled={saving} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+        <Button type="submit" disabled={saving} className="bg-primary-strong hover:opacity-90 text-ink">
           {saving ? 'Updating...' : 'Update Password'}
         </Button>
       </form>

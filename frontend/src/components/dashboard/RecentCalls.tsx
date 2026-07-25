@@ -77,7 +77,7 @@ export function RecentCalls() {
         title="Recent calls"
         action={
           <Link
-            to="/calls"
+            to="/dashboard/calls"
             className="shrink-0 text-[12.5px] font-semibold text-primary hover:opacity-80"
           >
             All →

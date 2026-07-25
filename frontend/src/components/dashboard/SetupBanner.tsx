@@ -15,7 +15,7 @@ export function SetupBanner() {
         </div>
       </div>
       <Link
-        to="/settings"
+        to="/dashboard/settings"
         className="shrink-0 rounded-field bg-primary-strong px-4 py-2.5 text-center text-btn text-white hover:opacity-90"
       >
         Go to Settings

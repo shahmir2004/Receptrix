@@ -189,22 +189,22 @@ export function ServicesEditor() {
   }
 
   return (
-    <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6">
-      <h3 className="text-lg font-semibold text-white mb-4">Services</h3>
+    <div className="rounded-2xl border border-border bg-surface p-6">
+      <h3 className="text-lg font-semibold text-ink mb-4">Services</h3>
 
       {!hasBusiness ? (
-        <p className="text-sm text-white/40">
+        <p className="text-sm text-ink3">
           Create your business first to manage services.
         </p>
       ) : loading ? (
-        <p className="text-white/40 text-sm">Loading services...</p>
+        <p className="text-ink3 text-sm">Loading services...</p>
       ) : (
         <div className="space-y-4">
           {/* Header labels */}
           <div className="hidden md:grid md:grid-cols-[1fr_100px_100px_auto] gap-3 text-sm">
-            <Label className="text-white/50">Service Name</Label>
-            <Label className="text-white/50">Price ($)</Label>
-            <Label className="text-white/50">Duration (min)</Label>
+            <Label className="text-ink3">Service Name</Label>
+            <Label className="text-ink3">Price ($)</Label>
+            <Label className="text-ink3">Duration (min)</Label>
             <span className="w-20" />
           </div>
 
@@ -255,7 +255,7 @@ export function ServicesEditor() {
               type="button"
               variant="outline"
               onClick={addRow}
-              className="border-white/10 text-white/70 hover:text-white"
+              className="border-border text-ink2 hover:text-ink"
             >
               + Add Service
             </Button>
@@ -263,7 +263,7 @@ export function ServicesEditor() {
               type="button"
               disabled={saving}
               onClick={handleSave}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white"
+              className="bg-primary-strong hover:opacity-90 text-ink"
             >
               {saving ? 'Saving...' : 'Save Services'}
             </Button>

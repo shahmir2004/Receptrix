@@ -44,11 +44,11 @@ export function ProfileForm() {
   }
 
   return (
-    <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6">
-      <h3 className="text-lg font-semibold text-white mb-4">Profile</h3>
+    <div className="rounded-2xl border border-border bg-surface p-6">
+      <h3 className="text-lg font-semibold text-ink mb-4">Profile</h3>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="profile-full-name" className="text-white/70">
+          <Label htmlFor="profile-full-name" className="text-ink2">
             Full Name
           </Label>
           <Input
@@ -59,7 +59,7 @@ export function ProfileForm() {
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="profile-email" className="text-white/70">
+          <Label htmlFor="profile-email" className="text-ink2">
             Email
           </Label>
           <Input
@@ -70,7 +70,7 @@ export function ProfileForm() {
             placeholder="you@example.com"
           />
         </div>
-        <Button type="submit" disabled={saving} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+        <Button type="submit" disabled={saving} className="bg-primary-strong hover:opacity-90 text-ink">
           {saving ? 'Saving...' : 'Save Profile'}
         </Button>
       </form>

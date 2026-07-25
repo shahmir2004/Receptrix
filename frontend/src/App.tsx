@@ -5,14 +5,13 @@ import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import { DashboardShell } from './components/layout/DashboardShell';
 import OverviewView from './pages/dashboard/OverviewView';
-import { ScheduleView, RecallView } from './pages/dashboard/PlaceholderView';
-import {
-  AppointmentsView,
-  CallAgentView,
-  CallLogsView,
-  FrontDeskView,
-  SettingsView,
-} from './pages/dashboard/LegacyViews';
+import ScheduleView from './pages/dashboard/ScheduleView';
+import AppointmentsView from './pages/dashboard/AppointmentsView';
+import CallLogsView from './pages/dashboard/CallLogsView';
+import RecallView from './pages/dashboard/RecallView';
+import FrontDeskView from './pages/dashboard/FrontDeskView';
+import SettingsView from './pages/dashboard/SettingsView';
+import CallAgentView from './pages/dashboard/CallAgentView';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading, isLoggingOut } = useAuth();
@@ -36,7 +35,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 function RequireBusiness({ children }: { children: React.ReactNode }) {
   const { hasActiveBusinessContext } = useAuth();
   if (!hasActiveBusinessContext()) {
-    return <Navigate to="/settings" replace />;
+    return <Navigate to="/dashboard/settings" replace />;
   }
   return <>{children}</>;
 }
@@ -82,7 +81,7 @@ export default function App() {
           }
         />
         <Route
-          path="/appointments"
+          path="/dashboard/appointments"
           element={
             <RequireBusiness>
               <AppointmentsView />
@@ -90,7 +89,7 @@ export default function App() {
           }
         />
         <Route
-          path="/calls"
+          path="/dashboard/calls"
           element={
             <RequireBusiness>
               <CallLogsView />
@@ -98,7 +97,7 @@ export default function App() {
           }
         />
         <Route
-          path="/recall"
+          path="/dashboard/recall"
           element={
             <RequireBusiness>
               <RecallView />
@@ -106,14 +105,14 @@ export default function App() {
           }
         />
         <Route
-          path="/front-desk"
+          path="/dashboard/front-desk"
           element={
             <RequireBusiness>
               <FrontDeskView />
             </RequireBusiness>
           }
         />
-        <Route path="/settings" element={<SettingsView />} />
+        <Route path="/dashboard/settings" element={<SettingsView />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

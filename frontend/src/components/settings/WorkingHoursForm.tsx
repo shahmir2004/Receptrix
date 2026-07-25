@@ -111,20 +111,20 @@ export function WorkingHoursForm() {
   }
 
   return (
-    <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6">
-      <h3 className="text-lg font-semibold text-white mb-4">Working Hours</h3>
+    <div className="rounded-2xl border border-border bg-surface p-6">
+      <h3 className="text-lg font-semibold text-ink mb-4">Working Hours</h3>
 
       {!hasBusiness ? (
-        <p className="text-sm text-white/40">
+        <p className="text-sm text-ink3">
           Create your business first to configure working hours.
         </p>
       ) : loading ? (
-        <p className="text-white/40 text-sm">Loading working hours...</p>
+        <p className="text-ink3 text-sm">Loading working hours...</p>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-3">
           {DAYS.map((day) => (
             <div key={day} className="flex items-center gap-3">
-              <Label className="text-white/70 w-24 shrink-0">{capitalize(day)}</Label>
+              <Label className="text-ink2 w-24 shrink-0">{capitalize(day)}</Label>
               <Input
                 value={hours[day]}
                 onChange={(e) => updateDay(day, e.target.value)}
@@ -132,7 +132,7 @@ export function WorkingHoursForm() {
               />
             </div>
           ))}
-          <Button type="submit" disabled={saving} className="mt-2 bg-indigo-600 hover:bg-indigo-700 text-white">
+          <Button type="submit" disabled={saving} className="mt-2 bg-primary-strong hover:opacity-90 text-ink">
             {saving ? 'Saving...' : 'Save Working Hours'}
           </Button>
         </form>

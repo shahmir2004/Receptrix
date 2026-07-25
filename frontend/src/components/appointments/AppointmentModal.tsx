@@ -160,10 +160,10 @@ export function AppointmentModal({ open, onOpenChange, onCreated }: AppointmentM
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-[#111] border-white/10 text-white sm:max-w-md">
+      <DialogContent className="bg-[#111] border-border text-ink sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-white">New Appointment</DialogTitle>
-          <DialogDescription className="text-white/50">
+          <DialogTitle className="text-ink">New Appointment</DialogTitle>
+          <DialogDescription className="text-ink3">
             Fill in the details to schedule an appointment.
           </DialogDescription>
         </DialogHeader>
@@ -171,7 +171,7 @@ export function AppointmentModal({ open, onOpenChange, onCreated }: AppointmentM
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {/* Customer Name */}
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="apt-name" className="text-white/70">
+            <Label htmlFor="apt-name" className="text-ink2">
               Customer Name
             </Label>
             <Input
@@ -180,13 +180,13 @@ export function AppointmentModal({ open, onOpenChange, onCreated }: AppointmentM
               onChange={(e) => setCustomerName(e.target.value)}
               placeholder="Enter customer name"
               required
-              className="bg-black/50 border-white/10 text-white placeholder:text-white/30"
+              className="bg-bg/50 border-border text-ink placeholder:text-ink3"
             />
           </div>
 
           {/* Phone */}
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="apt-phone" className="text-white/70">
+            <Label htmlFor="apt-phone" className="text-ink2">
               Phone
             </Label>
             <Input
@@ -196,26 +196,26 @@ export function AppointmentModal({ open, onOpenChange, onCreated }: AppointmentM
               onChange={(e) => setCustomerPhone(e.target.value)}
               placeholder="+92 300 1234567"
               required
-              className="bg-black/50 border-white/10 text-white placeholder:text-white/30"
+              className="bg-bg/50 border-border text-ink placeholder:text-ink3"
             />
           </div>
 
           {/* Service */}
           <div className="flex flex-col gap-1.5">
-            <Label className="text-white/70">Service</Label>
+            <Label className="text-ink2">Service</Label>
             {loadingServices ? (
-              <div className="flex items-center gap-2 text-white/40 text-sm h-8">
+              <div className="flex items-center gap-2 text-ink3 text-sm h-8">
                 <Loader2 className="size-4 animate-spin" />
                 Loading services...
               </div>
             ) : (
               <Select value={service} onValueChange={(value) => setService(value ?? '')} required>
-                <SelectTrigger className="w-full bg-black/50 border-white/10 text-white">
+                <SelectTrigger className="w-full bg-bg/50 border-border text-ink">
                   <SelectValue placeholder="Select a service" />
                 </SelectTrigger>
-                <SelectContent className="bg-[#111] border-white/10">
+                <SelectContent className="bg-[#111] border-border">
                   {services.map((s) => (
-                    <SelectItem key={s.id ?? s.name} value={s.name} className="text-white">
+                    <SelectItem key={s.id ?? s.name} value={s.name} className="text-ink">
                       {s.name} - Rs.{s.price}
                     </SelectItem>
                   ))}
@@ -226,7 +226,7 @@ export function AppointmentModal({ open, onOpenChange, onCreated }: AppointmentM
 
           {/* Date */}
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="apt-date" className="text-white/70">
+            <Label htmlFor="apt-date" className="text-ink2">
               Date
             </Label>
             <Input
@@ -236,34 +236,34 @@ export function AppointmentModal({ open, onOpenChange, onCreated }: AppointmentM
               value={date}
               onChange={(e) => setDate(e.target.value)}
               required
-              className="bg-black/50 border-white/10 text-white"
+              className="bg-bg/50 border-border text-ink"
             />
           </div>
 
           {/* Time */}
           <div className="flex flex-col gap-1.5">
-            <Label className="text-white/70">Time</Label>
+            <Label className="text-ink2">Time</Label>
             {loadingSlots ? (
-              <div className="flex items-center gap-2 text-white/40 text-sm h-8">
+              <div className="flex items-center gap-2 text-ink3 text-sm h-8">
                 <Loader2 className="size-4 animate-spin" />
                 Loading available slots...
               </div>
             ) : !date ? (
-              <p className="text-white/30 text-sm h-8 flex items-center">
+              <p className="text-ink3 text-sm h-8 flex items-center">
                 Select a date first
               </p>
             ) : slots.length === 0 ? (
-              <p className="text-white/30 text-sm h-8 flex items-center">
+              <p className="text-ink3 text-sm h-8 flex items-center">
                 No slots available for this date
               </p>
             ) : (
               <Select value={time} onValueChange={(value) => setTime(value ?? '')} required>
-                <SelectTrigger className="w-full bg-black/50 border-white/10 text-white">
+                <SelectTrigger className="w-full bg-bg/50 border-border text-ink">
                   <SelectValue placeholder="Select a time" />
                 </SelectTrigger>
-                <SelectContent className="bg-[#111] border-white/10 max-h-48">
+                <SelectContent className="bg-[#111] border-border max-h-48">
                   {slots.map((slot) => (
-                    <SelectItem key={slot} value={slot} className="text-white">
+                    <SelectItem key={slot} value={slot} className="text-ink">
                       {formatTime(slot)}
                     </SelectItem>
                   ))}
@@ -274,8 +274,8 @@ export function AppointmentModal({ open, onOpenChange, onCreated }: AppointmentM
 
           {/* Notes */}
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="apt-notes" className="text-white/70">
-              Notes <span className="text-white/30">(optional)</span>
+            <Label htmlFor="apt-notes" className="text-ink2">
+              Notes <span className="text-ink3">(optional)</span>
             </Label>
             <Textarea
               id="apt-notes"
@@ -283,23 +283,23 @@ export function AppointmentModal({ open, onOpenChange, onCreated }: AppointmentM
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Any additional notes..."
               rows={3}
-              className="bg-black/50 border-white/10 text-white placeholder:text-white/30"
+              className="bg-bg/50 border-border text-ink placeholder:text-ink3"
             />
           </div>
 
-          <DialogFooter className="bg-transparent border-t-white/10">
+          <DialogFooter className="bg-transparent border-t-border2">
             <Button
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="border-white/10 text-white hover:bg-white/5"
+              className="border-border text-ink hover:bg-surface2"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={submitting || !customerName || !customerPhone || !service || !date || !time}
-              className="bg-indigo-500 text-white hover:bg-indigo-600 border-indigo-500"
+              className="bg-primary-strong text-ink hover:bg-primary-strong border-indigo-500"
             >
               {submitting ? (
                 <>

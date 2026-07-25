@@ -33,20 +33,20 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: '/dashboard', label: 'Overview', icon: LayoutGrid, end: true },
       { to: '/dashboard/schedule', label: 'Chair schedule', icon: Columns3, needsBusiness: true },
-      { to: '/appointments', label: 'Appointments', icon: CalendarDays, needsBusiness: true },
-      { to: '/calls', label: 'Call logs', icon: Phone, needsBusiness: true },
+      { to: '/dashboard/appointments', label: 'Appointments', icon: CalendarDays, needsBusiness: true },
+      { to: '/dashboard/calls', label: 'Call logs', icon: Phone, needsBusiness: true },
       { to: '/dashboard/call-agent', label: 'Call agent', icon: Headset, demoOnly: true },
     ],
   },
   {
     heading: 'Growth',
-    items: [{ to: '/recall', label: 'Recall & reviews', icon: RefreshCw, needsBusiness: true }],
+    items: [{ to: '/dashboard/recall', label: 'Recall & reviews', icon: RefreshCw, needsBusiness: true }],
   },
   {
     heading: 'Configure',
     items: [
-      { to: '/front-desk', label: 'Front desk setup', icon: PenLine, needsBusiness: true },
-      { to: '/settings', label: 'Settings', icon: Settings },
+      { to: '/dashboard/front-desk', label: 'Front desk setup', icon: PenLine, needsBusiness: true },
+      { to: '/dashboard/settings', label: 'Settings', icon: Settings },
     ],
   },
 ];
@@ -55,9 +55,9 @@ export const NAV_GROUPS: NavGroup[] = [
 export const MOBILE_TABS: NavItem[] = [
   { to: '/dashboard', label: 'Today', icon: LayoutGrid, end: true },
   { to: '/dashboard/schedule', label: 'Chairs', icon: Columns3 },
-  { to: '/calls', label: 'Calls', icon: Phone },
-  { to: '/recall', label: 'Recall', icon: RefreshCw },
-  { to: '/settings', label: 'More', icon: Settings },
+  { to: '/dashboard/calls', label: 'Calls', icon: Phone },
+  { to: '/dashboard/recall', label: 'Recall', icon: RefreshCw },
+  { to: '/dashboard/settings', label: 'More', icon: Settings },
 ];
 
 interface ViewMeta {
@@ -78,20 +78,20 @@ const VIEW_META: Record<string, ViewMeta> = {
     title: 'Call agent',
     sub: 'Talk to your front desk in the browser and watch bookings land.',
   },
-  '/appointments': {
+  '/dashboard/appointments': {
     title: 'Appointments',
     sub: 'Every booking, with insurance status at a glance.',
   },
-  '/calls': { title: 'Call logs', sub: 'Every call answered, with the outcome.' },
-  '/recall': {
+  '/dashboard/calls': { title: 'Call logs', sub: 'Every call answered, with the outcome.' },
+  '/dashboard/recall': {
     title: 'Recall, recovery & reviews',
     sub: 'Bring patients back and keep chairs full.',
   },
-  '/front-desk': {
+  '/dashboard/front-desk': {
     title: 'Front desk setup',
     sub: 'How Receptrix greets, books, and escalates.',
   },
-  '/settings': { title: 'Settings', sub: 'Practice, providers, and plan.' },
+  '/dashboard/settings': { title: 'Settings', sub: 'Practice, providers, and plan.' },
 };
 
 export function viewMeta(pathname: string, practiceName?: string | null): ViewMeta {

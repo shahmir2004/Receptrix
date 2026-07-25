@@ -9,15 +9,13 @@ const TONES: Record<PillTone, string> = {
   muted: 'bg-surface2 text-ink3',
 };
 
-export function Pill({
-  tone = 'muted',
-  className,
-  children,
-}: {
+export interface PillProps {
   tone?: PillTone;
   className?: string;
   children: ReactNode;
-}) {
+}
+
+export function Pill({ tone = 'muted', className, children }: PillProps) {
   return (
     <span
       className={cn(
