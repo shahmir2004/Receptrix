@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useInView } from 'framer-motion';
 
-export function useAnimatedCounter(target: number, duration = 800) {
+export function useAnimatedCounter<T extends HTMLElement = HTMLSpanElement>(
+  target: number,
+  duration = 800
+) {
   const [count, setCount] = useState(0);
-  const ref = useRef<HTMLSpanElement>(null);
+  const ref = useRef<T>(null);
   const isInView = useInView(ref, { once: true, margin: '-50px' });
   const hasAnimated = useRef(false);
 

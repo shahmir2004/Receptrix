@@ -171,7 +171,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
         <button
           type="button"
           onClick={() => navigate('/signin')}
-          className="w-full rounded-button bg-primary py-3.5 text-[14.5px] font-semibold text-white shadow-cta transition-opacity hover:opacity-90"
+          className="w-full rounded-button bg-primary-strong py-3.5 text-[14.5px] font-semibold text-white shadow-cta transition-opacity hover:opacity-90"
         >
           Go to sign in
         </button>
@@ -326,7 +326,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
           type="submit"
           disabled={loading}
           className={cn(
-            'mt-1 w-full rounded-button bg-primary py-3.5 text-[14.5px] font-semibold text-white shadow-cta',
+            'mt-1 w-full rounded-button bg-primary-strong py-3.5 text-[14.5px] font-semibold text-white shadow-cta',
             loading ? 'cursor-default opacity-50' : 'transition-opacity hover:opacity-90'
           )}
         >

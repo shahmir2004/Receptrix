@@ -75,6 +75,12 @@
   --text-nav-heading--letter-spacing: 0.14em;
   --text-nav-heading--font-weight: 600;
 
+  /* The handoff's landing breakpoint: hero and sticky-scroll go multi-column
+     here. 56.25rem is 900px — it must be declared in rem like the built-in
+     breakpoints, or Tailwind emits it before sm/md instead of between md and lg
+     and the narrower variants win. */
+  --breakpoint-wide: 56.25rem;
+
   /* Radii — 6 pills · 9 chips · 10–11 inputs/nav/tiles · 12–14 buttons+cards
      · 16 panels · 18–22 feature and demo cards. */
   --radius-pill: 6px;
@@ -113,6 +119,7 @@
   --color-ink3: var(--ink3);
   --color-border2: var(--border2);
   --color-primary-soft: var(--primary-soft);
+  --color-primary-strong: var(--primary-strong);
   --color-accent-deep: var(--accent-deep);
   --color-accent-soft: var(--accent-soft);
   --color-warn: var(--warn);
@@ -185,6 +192,9 @@
   --border2: rgba(12, 37, 52, 0.06);
   --primary: #1C6BD8;
   --primary-soft: #EAF2FB;
+  /* Fill behind white text. Split from --primary because that token also has
+     to work as foreground on dark surfaces, where the two pull opposite ways. */
+  --primary-strong: #1C6BD8;
   --accent: #12A9A0;
   --accent-deep: #0C7A72;
   --accent-soft: #DCEEEC;
@@ -246,6 +256,8 @@
   --border2: rgba(255, 255, 255, 0.06);
   --primary: #4C93F0;
   --primary-soft: rgba(76, 147, 240, 0.14);
+  /* White on #4C93F0 is only 3.1:1; on this it is 5.1:1. */
+  --primary-strong: #2F6FBF;
   --accent: #38BFB6;
   --accent-deep: #7DF0E1;
   --accent-soft: rgba(56, 191, 182, 0.15);
