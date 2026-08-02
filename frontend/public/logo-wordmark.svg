@@ -2,65 +2,43 @@
   <title id="receptrix-logo-title">Receptrix</title>
   <defs>
     <linearGradient id="rx-mark" x1="5" y1="5" x2="64" y2="67" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#F4F0FF"/>
-      <stop offset="0.42" stop-color="#8B5CF6"/>
-      <stop offset="1" stop-color="#22D3EE"/>
+      <stop offset="0" stop-color="#5FE3D3"/>
+      <stop offset="0.5" stop-color="#12A9A0"/>
+      <stop offset="1" stop-color="#1C6BD8"/>
     </linearGradient>
-    <linearGradient id="rx-word" x1="82" y1="20" x2="304" y2="56" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="0.72" stop-color="#E7E9FF"/>
-      <stop offset="1" stop-color="#BFC7FF"/>
-    </linearGradient>
-    <filter id="rx-glow" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
-      <feGaussianBlur stdDeviation="2.4" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
   </defs>
 
-  <g filter="url(#rx-glow)">
-    <path
-      d="M17 54V18c0-5.5 4.5-10 10-10h15c11.6 0 21 9.4 21 21s-9.4 21-21 21H29"
-      fill="none"
-      stroke="url(#rx-mark)"
-      stroke-width="8"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    />
-    <path
-      d="M33 34l29 25"
-      fill="none"
-      stroke="url(#rx-mark)"
-      stroke-width="8"
-      stroke-linecap="round"
-    />
-    <path
-      d="M46 18c7.7 3.8 12.6 11.3 12.6 19.6"
-      fill="none"
-      stroke="#A5B4FC"
-      stroke-width="3.5"
-      stroke-linecap="round"
-      opacity="0.85"
-    />
-    <path
-      d="M65 22c7.5 7.7 7.5 20.2 0 27.9"
-      fill="none"
-      stroke="#22D3EE"
-      stroke-width="3.5"
-      stroke-linecap="round"
-      opacity="0.78"
-    />
-  </g>
+  <path
+    d="M17 54V18c0-5.5 4.5-10 10-10h15c11.6 0 21 9.4 21 21s-9.4 21-21 21H29"
+    fill="none"
+    stroke="url(#rx-mark)"
+    stroke-width="8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M33 34l29 25"
+    fill="none"
+    stroke="url(#rx-mark)"
+    stroke-width="8"
+    stroke-linecap="round"
+  />
+  <path
+    d="M46 18c7.7 3.8 12.6 11.3 12.6 19.6"
+    fill="none"
+    stroke="#7FD8CF"
+    stroke-width="3.5"
+    stroke-linecap="round"
+    opacity="0.85"
+  />
 
   <text
     x="86"
     y="47"
-    fill="url(#rx-word)"
+    fill="#0C2534"
     font-family="'DM Sans', Inter, ui-sans-serif, system-ui, sans-serif"
     font-size="34"
-    font-weight="750"
-    letter-spacing="0"
+    font-weight="700"
+    letter-spacing="-0.34"
   >Receptrix</text>
 </svg>

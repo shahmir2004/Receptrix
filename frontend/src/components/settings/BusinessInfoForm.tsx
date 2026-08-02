@@ -146,16 +146,16 @@ export function BusinessInfoForm() {
     : 'No business is linked yet. Fill this form and click Create Business.';
 
   return (
-    <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6">
-      <h3 className="text-lg font-semibold text-white mb-1">Business Information</h3>
-      <p className="text-sm text-white/50 mb-4">{hint}</p>
+    <div className="rounded-2xl border border-border bg-surface p-6">
+      <h3 className="text-lg font-semibold text-ink mb-1">Business Information</h3>
+      <p className="text-sm text-ink3 mb-4">{hint}</p>
 
       {loading ? (
-        <p className="text-white/40 text-sm">Loading settings...</p>
+        <p className="text-ink3 text-sm">Loading settings...</p>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="business-name" className="text-white/70">
+            <Label htmlFor="business-name" className="text-ink2">
               Business Name
             </Label>
             <Input
@@ -169,7 +169,7 @@ export function BusinessInfoForm() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="business-phone" className="text-white/70">
+              <Label htmlFor="business-phone" className="text-ink2">
                 Phone
               </Label>
               <Input
@@ -180,7 +180,7 @@ export function BusinessInfoForm() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="business-email" className="text-white/70">
+              <Label htmlFor="business-email" className="text-ink2">
                 Email
               </Label>
               <Input
@@ -194,7 +194,7 @@ export function BusinessInfoForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="business-address" className="text-white/70">
+            <Label htmlFor="business-address" className="text-ink2">
               Address
             </Label>
             <Input
@@ -206,7 +206,7 @@ export function BusinessInfoForm() {
           </div>
 
           <div className="space-y-2">
-            <Label className="text-white/70">Timezone</Label>
+            <Label className="text-ink2">Timezone</Label>
             <Select value={timezone} onValueChange={(value) => setTimezone(value ?? 'America/New_York')}>
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select timezone" />
@@ -222,7 +222,7 @@ export function BusinessInfoForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="business-greeting" className="text-white/70">
+            <Label htmlFor="business-greeting" className="text-ink2">
               Greeting Message
             </Label>
             <Textarea
@@ -234,7 +234,7 @@ export function BusinessInfoForm() {
             />
           </div>
 
-          <Button type="submit" disabled={saving} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+          <Button type="submit" disabled={saving} className="bg-primary-strong hover:opacity-90 text-ink">
             {saving
               ? 'Saving...'
               : hasBusiness

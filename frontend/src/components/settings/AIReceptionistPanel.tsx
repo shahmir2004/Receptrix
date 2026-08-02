@@ -188,7 +188,7 @@ export function AIReceptionistPanel() {
 
   if (!hasBusiness) {
     return (
-      <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6 text-white/50">
+      <div className="rounded-2xl border border-border bg-surface p-6 text-ink3">
         Create your business before configuring the AI receptionist.
       </div>
     );
@@ -196,7 +196,7 @@ export function AIReceptionistPanel() {
 
   if (loading) {
     return (
-      <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6 text-white/50">
+      <div className="rounded-2xl border border-border bg-surface p-6 text-ink3">
         Loading AI receptionist...
       </div>
     );
@@ -205,43 +205,43 @@ export function AIReceptionistPanel() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5">
+        <div className="rounded-2xl border border-border bg-surface p-5">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-white">
-              <CreditCard className="h-5 w-5 text-indigo-400" />
+            <div className="flex items-center gap-2 text-ink">
+              <CreditCard className="h-5 w-5 text-primary" />
               <h3 className="font-semibold">Billing</h3>
             </div>
-            <Badge className={billingActive ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}>
+            <Badge className={billingActive ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-warn'}>
               {subscription?.status || 'pending'}
             </Badge>
           </div>
-          <p className="text-2xl font-bold text-white">{formatPlanPrice(subscription?.plan)}</p>
-          <p className="mt-1 text-sm text-white/45">{subscription?.plan?.name || 'Clinic plan'}</p>
+          <p className="text-2xl font-bold text-ink">{formatPlanPrice(subscription?.plan)}</p>
+          <p className="mt-1 text-sm text-ink3">{subscription?.plan?.name || 'Clinic plan'}</p>
           {!billingActive && (
-            <Button onClick={startCheckout} disabled={billing} className="mt-4 w-full bg-indigo-600 text-white hover:bg-indigo-700">
+            <Button onClick={startCheckout} disabled={billing} className="mt-4 w-full bg-primary-strong text-ink hover:opacity-90">
               {billing ? 'Opening...' : 'Activate Billing'}
             </Button>
           )}
         </div>
 
-        <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 xl:col-span-2">
-          <div className="mb-4 flex items-center gap-2 text-white">
-            <PhoneCall className="h-5 w-5 text-indigo-400" />
+        <div className="rounded-2xl border border-border bg-surface p-5 xl:col-span-2">
+          <div className="mb-4 flex items-center gap-2 text-ink">
+            <PhoneCall className="h-5 w-5 text-primary" />
             <h3 className="font-semibold">Vapi Number</h3>
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-[140px_1fr_auto]">
             <div>
-              <Label htmlFor="area-code" className="text-white/60">Area code</Label>
+              <Label htmlFor="area-code" className="text-ink2">Area code</Label>
               <Input id="area-code" value={areaCode} onChange={(e) => setAreaCode(e.target.value)} placeholder="415" maxLength={3} />
             </div>
             <div>
-              <Label className="text-white/60">Assigned number</Label>
-              <div className="flex h-10 items-center rounded-lg border border-white/10 bg-white/[0.03] px-3 font-mono text-sm text-white">
+              <Label className="text-ink2">Assigned number</Label>
+              <div className="flex h-10 items-center rounded-lg border border-border bg-surface px-3 font-mono text-sm text-ink">
                 {voice?.phone_number || 'Not assigned'}
               </div>
             </div>
             <div className="flex items-end">
-              <Button onClick={provisionNumber} disabled={provisioning || !billingActive} className="w-full bg-indigo-600 text-white hover:bg-indigo-700 md:w-auto">
+              <Button onClick={provisionNumber} disabled={provisioning || !billingActive} className="w-full bg-primary-strong text-ink hover:opacity-90 md:w-auto">
                 {provisioning ? 'Assigning...' : voice?.phone_number ? 'Update' : 'Assign'}
               </Button>
             </div>
@@ -249,51 +249,51 @@ export function AIReceptionistPanel() {
         </div>
       </div>
 
-      <form onSubmit={saveSettings} className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6">
-        <div className="mb-5 flex items-center gap-2 text-white">
-          <Bot className="h-5 w-5 text-indigo-400" />
+      <form onSubmit={saveSettings} className="rounded-2xl border border-border bg-surface p-6">
+        <div className="mb-5 flex items-center gap-2 text-ink">
+          <Bot className="h-5 w-5 text-primary" />
           <h3 className="text-lg font-semibold">AI Receptionist</h3>
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="space-y-2 lg:col-span-2">
-            <Label htmlFor="ai-greeting" className="text-white/70">Greeting</Label>
+            <Label htmlFor="ai-greeting" className="text-ink2">Greeting</Label>
             <Textarea id="ai-greeting" value={settings.greeting} onChange={(e) => updateSetting('greeting', e.target.value)} rows={3} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="ai-tone" className="text-white/70">Tone</Label>
+            <Label htmlFor="ai-tone" className="text-ink2">Tone</Label>
             <Input id="ai-tone" value={settings.tone} onChange={(e) => updateSetting('tone', e.target.value)} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="transfer-phone" className="text-white/70">Transfer phone</Label>
+            <Label htmlFor="transfer-phone" className="text-ink2">Transfer phone</Label>
             <Input id="transfer-phone" value={settings.transfer_phone} onChange={(e) => updateSetting('transfer_phone', e.target.value)} placeholder="+14155551212" />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="duration" className="text-white/70">Appointment duration</Label>
+            <Label htmlFor="duration" className="text-ink2">Appointment duration</Label>
             <Input id="duration" type="number" min={5} step={5} value={settings.appointment_duration_minutes} onChange={(e) => updateSetting('appointment_duration_minutes', Number(e.target.value) || 30)} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="buffer" className="text-white/70">Buffer minutes</Label>
+            <Label htmlFor="buffer" className="text-ink2">Buffer minutes</Label>
             <Input id="buffer" type="number" min={0} step={5} value={settings.appointment_buffer_minutes} onChange={(e) => updateSetting('appointment_buffer_minutes', Number(e.target.value) || 0)} />
           </div>
           <div className="space-y-2 lg:col-span-2">
-            <Label htmlFor="emergency" className="text-white/70">Emergency escalation</Label>
+            <Label htmlFor="emergency" className="text-ink2">Emergency escalation</Label>
             <Textarea id="emergency" value={settings.emergency_escalation_text} onChange={(e) => updateSetting('emergency_escalation_text', e.target.value)} rows={2} />
           </div>
         </div>
-        <Button type="submit" disabled={saving} className="mt-5 bg-indigo-600 text-white hover:bg-indigo-700">
+        <Button type="submit" disabled={saving} className="mt-5 bg-primary-strong text-ink hover:opacity-90">
           <Save className="mr-2 h-4 w-4" />
           {saving ? 'Saving...' : 'Save AI Settings'}
         </Button>
       </form>
 
-      <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-6">
-        <div className="mb-4 flex items-center gap-2 text-white">
-          <Stethoscope className="h-5 w-5 text-indigo-400" />
+      <div className="rounded-2xl border border-border bg-surface p-6">
+        <div className="mb-4 flex items-center gap-2 text-ink">
+          <Stethoscope className="h-5 w-5 text-primary" />
           <h3 className="text-lg font-semibold">Test Appointment Call</h3>
         </div>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto]">
           <Input value={testPhone} onChange={(e) => setTestPhone(e.target.value)} placeholder="+14155551212" />
-          <Button onClick={startTestCall} disabled={testCalling || !voice?.phone_number || !billingActive} className="bg-indigo-600 text-white hover:bg-indigo-700">
+          <Button onClick={startTestCall} disabled={testCalling || !voice?.phone_number || !billingActive} className="bg-primary-strong text-ink hover:opacity-90">
             {testCalling ? 'Calling...' : 'Start Test Call'}
           </Button>
         </div>

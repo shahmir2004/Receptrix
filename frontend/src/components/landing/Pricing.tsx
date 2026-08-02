@@ -1,100 +1,125 @@
-import { motion } from 'framer-motion';
-import { fadeUp, stagger } from '@/lib/animations';
-import PricingCard from './PricingCard';
+import { Link } from 'react-router-dom';
+import { Check } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { SectionHeading } from './SectionHeading';
 
-const tiers = [
+/** Prices mirror the Lemon Squeezy variants configured in billing.py. */
+const PLANS = [
   {
     name: 'Medical Clinic',
     price: '$299.99',
-    period: 'month',
-    description: 'For US clinics launching an AI receptionist with live appointment scheduling',
+    blurb: 'For clinics launching a front desk with live scheduling.',
+    featured: false,
     features: [
-      '3-day free trial included',
-      '1 Vapi-owned US phone number',
-      'AI receptionist configured for medical clinics',
-      'Live appointment booking into Receptrix',
-      'Clinic services, hours, and greeting controls',
-      'Dashboard test-call workflow',
-      'HIPAA-ready no-recording call handling',
-      '500 Vapi voice minutes included',
-      'Priority onboarding support',
+      'Dedicated US phone number',
+      'Live appointment booking',
+      'HIPAA-aware, no recordings',
+      '500 voice minutes included',
+      'Priority onboarding',
     ],
-    ctaLabel: 'Start Clinic Setup',
-    ctaTo: '/signup',
   },
   {
     name: 'Dental Clinic',
     price: '$399.99',
-    period: 'month',
-    description: 'For dental offices that want an AI front desk booking cleanings, exams, and visits',
-    popular: true,
+    blurb: 'For dental offices booking cleanings, exams, and consults.',
+    featured: true,
     features: [
-      '3-day free trial included',
-      '1 Vapi-owned US phone number',
-      'AI receptionist configured for dental offices',
-      'Live appointment booking into Receptrix',
-      'Dental services, hours, and greeting controls',
-      'Dashboard test-call workflow',
-      'HIPAA-ready no-recording call handling',
-      '500 Vapi voice minutes included',
-      'Priority onboarding support',
+      'Everything in Medical, plus:',
+      'Dental service & procedure catalog',
+      'Recall & reminder automation',
+      'No-show & waitlist recovery',
+      'Post-visit follow-up & reviews',
     ],
-    ctaLabel: 'Start Dental Setup',
-    ctaTo: '/signup',
   },
   {
     name: 'General Business',
     price: '$199.99',
-    period: 'month',
-    description: 'For service businesses like cleaning, repair, salons, and local teams handling live calls',
+    blurb: 'For salons, clinics, and local service teams handling live calls.',
+    featured: false,
     features: [
-      '3-day free trial included',
-      '1 Vapi-owned US phone number',
-      'AI receptionist configured for your business',
-      'Live appointment booking into Receptrix',
-      'Services, hours, and greeting controls',
-      'Dashboard test-call workflow',
-      '500 Vapi voice minutes included',
-      'Priority onboarding support',
+      'Dedicated US phone number',
+      'Live appointment booking',
+      'Services, hours & greeting controls',
+      '500 voice minutes included',
+      'Priority onboarding',
     ],
-    ctaLabel: 'Start Business Setup',
-    ctaTo: '/signup',
   },
 ];
 
 export default function Pricing() {
   return (
-    <section id="pricing" className="py-28 px-6">
-      <div className="mx-auto max-w-6xl">
-        <motion.div
-          variants={fadeUp}
-          initial="initial"
-          whileInView="animate"
-          viewport={{ once: true, margin: '-50px' }}
-          className="text-center mb-16"
-        >
-          <p className="text-xs uppercase tracking-[0.2em] text-indigo-500/70 font-medium mb-4">
-            Pricing
-          </p>
-          <h2 className="font-display text-4xl md:text-5xl font-extrabold text-white tracking-tight mb-4">
-            Reception-ready pricing. <span className="text-white/30">Built for live calls.</span>
-          </h2>
-          <p className="text-white/40 text-lg">Three monthly plans, each with a 3-day free trial.</p>
-        </motion.div>
+    <section id="pricing" className="bg-bg">
+      <div className="mx-auto max-w-[1180px] px-5 py-16 md:px-8 wide:py-24">
+        <SectionHeading
+          className="mb-14"
+          eyebrow="Pricing"
+          title={
+            <>
+              One flat monthly price. <span className="text-ink3">No per-minute surprises.</span>
+            </>
+          }
+          sub="Every plan includes a 3-day free trial."
+        />
 
-        <motion.div
-          variants={stagger}
-          initial="initial"
-          whileInView="animate"
-          viewport={{ once: true, margin: '-50px' }}
-          className="mx-auto grid max-w-6xl grid-cols-1 gap-5 items-start md:grid-cols-3"
-        >
-          {tiers.map((tier) => (
-            <motion.div key={tier.name} variants={fadeUp}>
-              <PricingCard {...tier} />
-            </motion.div>
+        <div className="grid items-start gap-5 wide:grid-cols-3">
+          {PLANS.map((plan) => (
+            <div
+              key={plan.name}
+              className={cn(
+                'relative rounded-[20px] bg-surface p-8',
+                plan.featured
+                  ? 'border-2 border-accent shadow-accent-card'
+                  : 'border border-border'
+              )}
+            >
+              {plan.featured && (
+                <div className="absolute -top-[13px] left-1/2 -translate-x-1/2 rounded-full bg-accent px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-on-accent">
+                  Most popular
+                </div>
+              )}
+
+              <div
+                className={cn(
+                  'mb-1.5 text-[15px] font-bold',
+                  plan.featured ? 'text-accent-deep' : 'text-ink'
+                )}
+              >
+                {plan.name}
+              </div>
+              <div className="mb-1.5 flex items-baseline gap-[5px]">
+                <span className="text-[40px] font-bold tracking-[-0.02em] text-ink">
+                  {plan.price}
+                </span>
+                <span className="text-[14px] font-medium text-ink3">/mo</span>
+              </div>
+              <p className="mb-[22px] text-[13.5px] leading-[1.5] text-ink2">{plan.blurb}</p>
+
+              <Link
+                to="/signup"
+                className={cn(
+                  'mb-[22px] block rounded-control py-[13px] text-center text-[14px] font-semibold',
+                  plan.featured
+                    ? 'bg-primary-strong text-white shadow-btn-primary hover:opacity-90'
+                    : 'border border-border bg-surface2 text-ink hover:bg-surface'
+                )}
+              >
+                Start free trial
+              </Link>
+
+              <div className="flex flex-col gap-[11px]">
+                {plan.features.map((feature) => (
+                  <div
+                    key={feature}
+                    className="flex gap-2.5 text-[13.5px] leading-[1.4] text-ink2"
+                  >
+                    <Check className="mt-[2px] size-[14px] shrink-0 text-accent" strokeWidth={3} />
+                    {feature}
+                  </div>
+                ))}
+              </div>
+            </div>
           ))}
-        </motion.div>
+        </div>
       </div>
     </section>
   );
