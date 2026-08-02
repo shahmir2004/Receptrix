@@ -138,7 +138,7 @@ export default function StickyScroll() {
               key={card.title}
               className="rounded-panel border border-accent bg-surface p-[22px] shadow-accent-card"
             >
-              <span className="mb-3 inline-block rounded-pill bg-accent px-[9px] py-1 text-pill text-white">
+              <span className="mb-3 inline-block rounded-pill bg-accent px-[9px] py-1 text-pill text-on-accent">
                 {card.badge}
               </span>
               <h3 className="mb-[7px] text-[17px] font-bold text-ink">{card.title}</h3>

@@ -73,7 +73,7 @@ export default function Pricing() {
               )}
             >
               {plan.featured && (
-                <div className="absolute -top-[13px] left-1/2 -translate-x-1/2 rounded-full bg-accent px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-white">
+                <div className="absolute -top-[13px] left-1/2 -translate-x-1/2 rounded-full bg-accent px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-on-accent">
                   Most popular
                 </div>
               )}

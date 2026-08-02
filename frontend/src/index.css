@@ -121,6 +121,7 @@
   --color-primary-soft: var(--primary-soft);
   --color-primary-strong: var(--primary-strong);
   --color-accent-deep: var(--accent-deep);
+  --color-on-accent: var(--on-accent);
   --color-accent-soft: var(--accent-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
@@ -198,6 +199,9 @@
   --accent: #12A9A0;
   --accent-deep: #0C7A72;
   --accent-soft: #DCEEEC;
+  /* Text on an --accent fill. White only reaches 2.9:1 on this teal, so
+     labels sit in ink instead — 5.4:1 light, 8.1:1 dark. */
+  --on-accent: #0C2534;
   --warn: #9A6008;
   --warn-soft: #FDF1DC;
   --warn-border: rgba(242, 169, 0, 0.45);
@@ -261,6 +265,7 @@
   --accent: #38BFB6;
   --accent-deep: #7DF0E1;
   --accent-soft: rgba(56, 191, 182, 0.15);
+  --on-accent: #0B1620;
   --warn: #F2C14E;
   --warn-soft: rgba(242, 193, 78, 0.12);
   --warn-border: rgba(242, 193, 78, 0.34);
