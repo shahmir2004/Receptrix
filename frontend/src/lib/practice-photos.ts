@@ -1,29 +1,48 @@
 /**
  * Practice photography for the landing page.
  *
- * Every slot is null until the real image exists, which makes the striped
- * placeholder render instead. To ship a photo: drop the file in
- * `frontend/public/photos/` and replace the null with its path.
+ * A null slot renders the striped placeholder instead. To ship a photo, drop
+ * the file in `frontend/public/photos/` and point the slot at it.
  *
- * Target sizes (2x for retina, then let the browser downscale):
- *   hero            1120 × 880   (5:4-ish, safe area top-right and bottom third)
- *   sticky-scroll     700 × 208   (~3.4:1 letterbox, reads at 104px tall)
+ * Source sizes: hero 1120 × 880, call types 700 × 208 (~3.4:1 letterbox, they
+ * render 104px tall).
  */
 export interface PracticePhoto {
+  /** Path to the .jpg; a .webp sibling is served to browsers that take it. */
   src: string;
   /** Describes the scene for screen readers. */
   alt: string;
+  /** Above the fold — load it eagerly instead of lazily. */
+  eager?: boolean;
 }
 
 type PhotoSlot = PracticePhoto | null;
 
-export const HERO_PHOTO: PhotoSlot = null;
-// e.g. { src: '/photos/hero-front-desk.jpg', alt: 'Front desk of a dental practice in morning light' }
+export const HERO_PHOTO: PhotoSlot = {
+  src: '/photos/01-hero.jpg',
+  alt: 'Reception counter of a dental practice in morning light, with a treatment room beyond',
+  eager: true,
+};
 
 export const CALL_TYPE_PHOTOS: Record<string, PhotoSlot> = {
-  'reception desk': null,
-  'calendar view': null,
-  'insurance card': null,
-  'office at night': null,
-  'phone handoff': null,
+  'reception desk': {
+    src: '/photos/02-reception-desk.jpg',
+    alt: 'A tablet and pen resting on a practice reception counter',
+  },
+  'calendar view': {
+    src: '/photos/03-calendar.jpg',
+    alt: 'An open week planner on a desk beside a coffee cup',
+  },
+  'insurance card': {
+    src: '/photos/04-insurance.jpg',
+    alt: 'Hands holding a card over a reception counter next to a clipboard',
+  },
+  'office at night': {
+    src: '/photos/05-after-hours.jpg',
+    alt: 'A dental practice reception at night, lit by a single lamp',
+  },
+  'phone handoff': {
+    src: '/photos/06-phone-handoff.jpg',
+    alt: 'A desk phone handset lifted from its cradle',
+  },
 };
