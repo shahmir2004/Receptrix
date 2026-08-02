@@ -1,4 +1,4 @@
-import { useAnimatedCounter } from '@/hooks/use-animated-counter';
+import { CountUp } from '@/components/ui/count-up';
 
 /**
  * Product capability claims, not social proof — each counts up on first view.
@@ -11,17 +11,13 @@ const STATS = [
 ];
 
 function Stat({ target, suffix, label }: (typeof STATS)[number]) {
-  const { count, ref } = useAnimatedCounter<HTMLDivElement>(target, 1600);
-
   return (
     <div className="text-center">
-      <div
-        ref={ref}
+      <CountUp
+        to={target}
+        format={(value) => `${value}${suffix}`}
         className="text-[30px] font-bold tracking-[-0.02em] text-ink wide:text-[38px]"
-      >
-        {count}
-        {suffix}
-      </div>
+      />
       <div className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink3">
         {label}
       </div>

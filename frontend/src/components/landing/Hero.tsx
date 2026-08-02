@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { useAnimatedCounter } from '@/hooks/use-animated-counter';
+import { CountUp } from '@/components/ui/count-up';
 import { PulseDot } from '@/components/ui/pulse-dot';
 import { HERO_PHOTO } from '@/lib/practice-photos';
 import { StripePlaceholder } from './StripePlaceholder';
@@ -8,8 +8,6 @@ import { StripePlaceholder } from './StripePlaceholder';
 const LOST_REVENUE = 47600;
 
 export default function Hero() {
-  const { count, ref } = useAnimatedCounter<HTMLElement>(LOST_REVENUE, 1600);
-
   return (
     <section className="border-b border-border2 bg-surface">
       <div className="mx-auto grid max-w-[1180px] wide:grid-cols-[1.05fr_0.95fr]">
@@ -25,9 +23,11 @@ export default function Hero() {
           <p className="mb-[34px] max-w-[460px] text-[16px] leading-[1.65] text-ink2 wide:text-lead">
             Receptrix answers every call, books the appointment, and follows up automatically —
             recovering the{' '}
-            <strong ref={ref} className="font-semibold text-accent-deep">
-              ${count.toLocaleString('en-US')}
-            </strong>{' '}
+            <CountUp
+              to={LOST_REVENUE}
+              format={(value) => `$${value.toLocaleString('en-US')}`}
+              className="font-semibold text-accent-deep"
+            />{' '}
             a year most practices lose to voicemail.
           </p>
 
