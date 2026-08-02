@@ -163,17 +163,51 @@ _DEMO_DENTAL_FIRST_MESSAGE_PHONE = (
 )
 
 
+def dental_demo_model_override(
+    tool_ids: Optional[list[str]] = None,
+    base_model: Optional[dict[str, Any]] = None,
+) -> Optional[dict[str, Any]]:
+    """Build a full ``model`` override that carries the dentist system prompt.
+
+    The whole model object is returned (never a partial), so there is no ambiguity
+    about Vapi merging vs. replacing it and the booking tools are always preserved:
+
+    - ``base_model`` (the demo assistant's current model, fetched from Vapi) is the
+      preferred source - we keep its provider/model/tools and only swap the system
+      message. This is the path for an external ``VAPI_DEMO_ASSISTANT_ID``.
+    - Otherwise, when ``tool_ids`` are known (a provisioned demo-business assistant),
+      build the model from env config plus those tool ids.
+    - If neither is available we return ``None`` and the caller applies the dental
+      first message only.
+    """
+    system_message = {"role": "system", "content": DEMO_DENTAL_SYSTEM_PROMPT}
+    if base_model:
+        model = dict(base_model)
+        prior = [m for m in (base_model.get("messages") or []) if m.get("role") != "system"]
+        model["messages"] = [system_message] + prior
+        return model
+    if tool_ids:
+        return {
+            "provider": os.getenv("VAPI_MODEL_PROVIDER", "openai"),
+            "model": os.getenv("VAPI_MODEL", "gpt-4o-mini"),
+            "messages": [system_message],
+            "toolIds": tool_ids,
+        }
+    return None
+
+
 def demo_assistant_overrides(
     business_id: str,
     source: str,
     tool_ids: Optional[list[str]] = None,
+    base_model: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     """Build demo-scoped Vapi assistant overrides for the Bright Smile Dental demo.
 
-    Applies the dental persona without mutating the shared assistant payload. The
-    ``model`` override (which carries the dentist system prompt) is only included
-    when ``tool_ids`` are available, so the booking tools are preserved; overriding
-    ``model`` without ``toolIds`` would drop the tools from the call.
+    Applies the dental persona (greeting + system prompt) without mutating the shared
+    assistant payload or the dashboard assistant. The ``model`` override carrying the
+    dentist system prompt is included whenever we can build a complete model that
+    preserves the booking tools (see :func:`dental_demo_model_override`).
     """
     is_web = source == "landing_page_web_demo"
     overrides: dict[str, Any] = {
@@ -189,13 +223,9 @@ def demo_assistant_overrides(
             "demo_mode": "web" if is_web else "phone",
         },
     }
-    if tool_ids:
-        overrides["model"] = {
-            "provider": os.getenv("VAPI_MODEL_PROVIDER", "openai"),
-            "model": os.getenv("VAPI_MODEL", "gpt-4o-mini"),
-            "messages": [{"role": "system", "content": DEMO_DENTAL_SYSTEM_PROMPT}],
-            "toolIds": tool_ids,
-        }
+    model = dental_demo_model_override(tool_ids, base_model)
+    if model:
+        overrides["model"] = model
     return overrides
 
 

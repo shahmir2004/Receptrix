@@ -74,6 +74,12 @@ class VapiClient:
         except (AttributeError, TypeError):
             return await self._request("POST", "/tool", payload)
 
+    async def get_assistant(self, assistant_id: str) -> dict[str, Any]:
+        try:
+            return self._to_dict(await self.sdk.assistants.get(assistant_id))
+        except (AttributeError, TypeError):
+            return await self._request("GET", f"/assistant/{assistant_id}", None)
+
     async def create_assistant(self, payload: dict[str, Any]) -> dict[str, Any]:
         try:
             return self._to_dict(await self.sdk.assistants.create(**self._sdk_kwargs(payload)))

@@ -804,6 +804,25 @@ def _landing_demo_voice_config() -> tuple[str, str, str, list]:
     return business_id, assistant_id, phone_number_id, tool_ids
 
 
+async def _demo_base_model(assistant_id: str, tool_ids: list) -> Optional[dict]:
+    """Fetch the demo assistant's current model so the dental system-prompt override
+    can preserve its booking tools.
+
+    Only needed for an external ``VAPI_DEMO_ASSISTANT_ID`` (no provisioned tool ids of
+    our own). Failures are non-fatal: the caller falls back to the dental first message
+    only, which is the previous behavior.
+    """
+    if tool_ids or not assistant_id:
+        return None
+    try:
+        assistant = await VapiClient().get_assistant(assistant_id)
+        model = assistant.get("model")
+        return model if isinstance(model, dict) else None
+    except Exception:
+        logger.warning("Unable to load demo assistant model for dental override", exc_info=True)
+        return None
+
+
 async def _ensure_vapi_tools(
     client: VapiClient,
     server_url: str,
@@ -1015,7 +1034,8 @@ async def start_landing_demo_call(request: Request, req: DemoCallRequest):
     customer_phone = _normalize_customer_phone(req.customer_phone)
     business_id, assistant_id, phone_number_id, tool_ids = _landing_demo_voice_config()
 
-    overrides = demo_assistant_overrides(business_id, "landing_page_demo", tool_ids)
+    base_model = await _demo_base_model(assistant_id, tool_ids)
+    overrides = demo_assistant_overrides(business_id, "landing_page_demo", tool_ids, base_model)
     try:
         call = await VapiClient().create_call({
             "assistantId": assistant_id,
@@ -1050,12 +1070,14 @@ async def get_landing_demo_web_call_config(request: Request):
         raise HTTPException(status_code=503, detail="Vapi public key is not configured yet.")
 
     business_id, assistant_id, row = _landing_demo_assistant_config()
+    tool_ids = row.get("vapi_tool_ids") or []
+    base_model = await _demo_base_model(assistant_id, tool_ids)
     return {
         "public_key": public_key,
         "assistant_id": assistant_id,
         "business_id": business_id,
         "assistant_overrides": demo_assistant_overrides(
-            business_id, "landing_page_web_demo", row.get("vapi_tool_ids")
+            business_id, "landing_page_web_demo", tool_ids, base_model
         ),
     }
 
