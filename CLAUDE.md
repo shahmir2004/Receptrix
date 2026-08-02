@@ -78,6 +78,8 @@ Required backend env vars:
 Development-only:
 
 - `BYPASS_BILLING_FOR_DEMO=true` allows Vapi provisioning before a Lemon Squeezy webhook marks the subscription active. Keep it false in production.
+- `DEMO_ACCOUNT_EMAIL` / `DEMO_ACCOUNT_PASSWORD`: signing in with these exact credentials auto-creates the demo user (email pre-confirmed) and links it as owner of the seeded demo business (`VAPI_DEMO_BUSINESS_ID`). The dashboard then shows a demo-only "Call Agent" tab (in-browser Vapi web call).
+- `frontend/src/lib/demo.ts` `DEMO_BUSINESS_ID` must stay in sync with `VAPI_DEMO_BUSINESS_ID` (both default to `00000000-0000-0000-0000-000000000001`).
 
 ## Codebase Search
 

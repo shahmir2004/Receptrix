@@ -9,6 +9,7 @@ This module centralizes:
 - Profile and password update helpers
 """
 
+import hmac
 import os
 import re
 from datetime import datetime
@@ -17,8 +18,11 @@ from uuid import UUID
 
 from fastapi import HTTPException, Request
 
+from logging_config import get_logger
 from models import BusinessType, HEALTHCARE_BUSINESS_TYPES
-from supabase_client import get_supabase
+from supabase_client import create_user_auth_client, get_supabase
+
+logger = get_logger(__name__)
 
 _ACCESS_COOKIE_NAME = "rx_access_token"
 _REFRESH_COOKIE_NAME = "rx_refresh_token"
@@ -316,6 +320,111 @@ def _try_auto_link_user_to_business(user_id: str, email: str) -> list[dict[str, 
     return _list_memberships(user_id)
 
 
+# ============ Demo Account ============
+
+_DEFAULT_DEMO_BUSINESS_ID = "00000000-0000-0000-0000-000000000001"
+
+
+def _demo_account_email() -> str:
+    return os.getenv("DEMO_ACCOUNT_EMAIL", "").strip().lower()
+
+
+def _is_demo_email(normalized_email: str) -> bool:
+    demo_email = _demo_account_email()
+    return bool(demo_email) and normalized_email == demo_email
+
+
+def _is_demo_credentials(normalized_email: str, password: str) -> bool:
+    demo_password = os.getenv("DEMO_ACCOUNT_PASSWORD", "")
+    if not _is_demo_email(normalized_email) or not demo_password:
+        return False
+    return hmac.compare_digest((password or "").encode(), demo_password.encode())
+
+
+def _ensure_demo_auth_user(email: str, password: str) -> None:
+    """Create the demo auth user on first demo sign-in. Never raises: any failure
+    falls through to the normal password sign-in, which yields the standard 401."""
+    try:
+        sb = get_supabase()
+        existing = sb.table("profiles").select("id").eq("email", email).limit(1).execute()
+        if existing.data:
+            return
+
+        sb.auth.admin.create_user({
+            "email": email,
+            "password": password,
+            "email_confirm": True,
+            "user_metadata": {"full_name": "Receptrix Demo"},
+        })
+    except Exception as exc:
+        msg = _extract_error_message(exc)
+        if not _is_duplicate_user_error(msg):
+            logger.warning("Demo account bootstrap failed: %s", msg)
+
+
+def _ensure_demo_membership(user_id: str) -> bool:
+    """Link the demo user as owner of the seeded demo business. Returns True when linked."""
+    demo_business_id = os.getenv("VAPI_DEMO_BUSINESS_ID", _DEFAULT_DEMO_BUSINESS_ID).strip()
+
+    sb = get_supabase()
+    try:
+        business = sb.table("businesses").select("id").eq("id", demo_business_id).limit(1).execute()
+    except Exception as exc:
+        logger.warning("Demo business lookup failed: %s", _extract_error_message(exc))
+        return False
+
+    if not business.data:
+        logger.warning(
+            "Demo business %s is not seeded; run migration 019_demo_dental_business.sql.",
+            demo_business_id,
+        )
+        return False
+
+    try:
+        sb.table("business_memberships").insert({
+            "user_id": user_id,
+            "business_id": demo_business_id,
+            "role": "owner",
+        }).execute()
+    except Exception as exc:
+        msg = _extract_error_message(exc).lower()
+        if "duplicate" not in msg and "unique" not in msg:
+            logger.warning("Demo membership link failed: %s", msg)
+            return False
+
+    return True
+
+
+def _heal_demo_signin(normalized_email: str, password: str, exc: Exception) -> Optional[Any]:
+    """Recover demo sign-in after DEMO_ACCOUNT_PASSWORD rotation or a stale unconfirmed
+    email: the caller already presented the configured password, so resetting the stored
+    one is safe. Returns a sign-in result or None to fall through to the original error."""
+    if not _is_demo_credentials(normalized_email, password):
+        return None
+
+    msg = _extract_error_message(exc)
+    if not (_is_invalid_credentials_error(msg) or _is_email_not_confirmed_error(msg)):
+        return None
+
+    try:
+        sb = get_supabase()
+        profile = sb.table("profiles").select("id").eq("email", normalized_email).limit(1).execute()
+        if not profile.data:
+            return None
+
+        sb.auth.admin.update_user_by_id(str(profile.data[0]["id"]), {
+            "password": password,
+            "email_confirm": True,
+        })
+        return create_user_auth_client().auth.sign_in_with_password({
+            "email": normalized_email,
+            "password": password,
+        })
+    except Exception as heal_exc:
+        logger.warning("Demo sign-in self-heal failed: %s", _extract_error_message(heal_exc))
+        return None
+
+
 def _derive_default_business_name(full_name: str, email: str) -> str:
     preferred = (full_name or "").strip()
     if len(preferred) >= 2:
@@ -334,6 +443,13 @@ def _ensure_business_membership_context(user_id: str, email: str, full_name: str
     memberships = _list_memberships(user_id)
     if memberships:
         return memberships
+
+    try:
+        is_demo = _is_demo_email(normalize_email(email))
+    except HTTPException:
+        is_demo = False
+    if is_demo and _ensure_demo_membership(user_id):
+        return _list_memberships(user_id)
 
     memberships = _try_auto_link_user_to_business(user_id, email)
     if memberships:
@@ -435,8 +551,9 @@ def sign_up(email: str, password: str, full_name: str = "") -> dict[str, Any]:
     validate_password_strength(password)
 
     try:
-        sb = get_supabase()
-        result = sb.auth.sign_up({
+        # User-session auth must not run on the shared service-role client:
+        # it would rebind that client's DB auth to this user's JWT.
+        result = create_user_auth_client().auth.sign_up({
             "email": normalized_email,
             "password": password,
             "options": {
@@ -472,14 +589,18 @@ def sign_in(email: str, password: str) -> dict[str, Any]:
     """Authenticate an existing user and return tokens + business memberships."""
     normalized_email = normalize_email(email)
 
+    if _is_demo_credentials(normalized_email, password):
+        _ensure_demo_auth_user(normalized_email, password)
+
     try:
-        sb = get_supabase()
-        result = sb.auth.sign_in_with_password({
+        result = create_user_auth_client().auth.sign_in_with_password({
             "email": normalized_email,
             "password": password,
         })
     except Exception as exc:
-        raise _map_auth_error(exc, "signin") from exc
+        result = _heal_demo_signin(normalized_email, password, exc)
+        if result is None:
+            raise _map_auth_error(exc, "signin") from exc
 
     if not result.user or not result.session:
         raise _http_error(401, "INVALID_CREDENTIALS", "Invalid email or password.")
@@ -510,8 +631,7 @@ def resend_verification_email(email: str) -> None:
     """Ask Supabase to resend the email confirmation link."""
     normalized_email = normalize_email(email)
     try:
-        sb = get_supabase()
-        sb.auth.resend({"type": "signup", "email": normalized_email})
+        create_user_auth_client().auth.resend({"type": "signup", "email": normalized_email})
     except Exception as exc:
         message = _extract_error_message(exc)
         raise _http_error(400, "RESEND_FAILED", f"Could not resend verification email: {message}") from exc
@@ -523,12 +643,12 @@ def refresh_session(refresh_token: str) -> dict[str, Any]:
     if not token:
         raise _http_error(401, "SESSION_EXPIRED", "Session expired. Please sign in again.")
 
-    sb = get_supabase()
+    sb_auth = create_user_auth_client()
     try:
         try:
-            result = sb.auth.refresh_session(token)
+            result = sb_auth.auth.refresh_session(token)
         except TypeError:
-            result = sb.auth.refresh_session({"refresh_token": token})
+            result = sb_auth.auth.refresh_session({"refresh_token": token})
     except Exception as exc:
         raise _map_auth_error(exc, "refresh") from exc
 
