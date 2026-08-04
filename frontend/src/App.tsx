@@ -5,10 +5,9 @@ import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import { DashboardShell } from './components/layout/DashboardShell';
 import OverviewView from './pages/dashboard/OverviewView';
-import ScheduleView from './pages/dashboard/ScheduleView';
+import CalendarView from './pages/dashboard/CalendarView';
 import AppointmentsView from './pages/dashboard/AppointmentsView';
 import CallLogsView from './pages/dashboard/CallLogsView';
-import RecallView from './pages/dashboard/RecallView';
 import FrontDeskView from './pages/dashboard/FrontDeskView';
 import SettingsView from './pages/dashboard/SettingsView';
 import CallAgentView from './pages/dashboard/CallAgentView';
@@ -65,13 +64,15 @@ export default function App() {
       >
         <Route path="/dashboard" element={<OverviewView />} />
         <Route
-          path="/dashboard/schedule"
+          path="/dashboard/calendar"
           element={
             <RequireBusiness>
-              <ScheduleView />
+              <CalendarView />
             </RequireBusiness>
           }
         />
+        {/* Renamed from /dashboard/schedule when the chair framing was dropped. */}
+        <Route path="/dashboard/schedule" element={<Navigate to="/dashboard/calendar" replace />} />
         <Route
           path="/dashboard/call-agent"
           element={
@@ -93,14 +94,6 @@ export default function App() {
           element={
             <RequireBusiness>
               <CallLogsView />
-            </RequireBusiness>
-          }
-        />
-        <Route
-          path="/dashboard/recall"
-          element={
-            <RequireBusiness>
-              <RecallView />
             </RequireBusiness>
           }
         />

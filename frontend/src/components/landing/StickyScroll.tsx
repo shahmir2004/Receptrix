@@ -3,22 +3,22 @@ import { StripePlaceholder } from './StripePlaceholder';
 
 const CALL_TYPES = [
   {
-    badge: 'New patients',
-    title: 'New-patient intake',
-    desc: 'Captures name, insurance, and reason for the visit, then books the first appointment.',
+    badge: 'New customers',
+    title: 'New-customer intake',
+    desc: 'Captures the name, number, and reason for the visit, then books the first appointment.',
     img: 'reception desk',
   },
   {
     badge: 'Scheduling',
-    title: 'Reschedules & cancels',
-    desc: 'Moves and cancels appointments and instantly offers the freed slot to your waitlist.',
+    title: 'Availability lookup',
+    desc: 'Reads your real calendar and offers the slots that are genuinely open on the day.',
     img: 'calendar view',
   },
   {
     badge: 'Front desk',
-    title: 'Insurance & pre-visit',
-    desc: "Answers coverage, forms, and what-to-bring questions in your practice's words.",
-    img: 'insurance card',
+    title: 'Services & pricing',
+    desc: "Answers what you offer, how long it takes, and what it costs — in your business's words.",
+    img: 'service list',
   },
   {
     badge: 'Always on',
@@ -28,8 +28,8 @@ const CALL_TYPES = [
   },
   {
     badge: 'Urgent',
-    title: 'Emergency triage',
-    desc: 'Recognizes urgent calls and routes them to your on-call number per your rules.',
+    title: 'Live transfer',
+    desc: 'Hands the call to the number you set when a caller needs to reach a person.',
     img: 'phone handoff',
   },
 ];
@@ -43,12 +43,12 @@ const CORE_FEATURES = [
   {
     badge: 'Book',
     title: 'Books into your schedule',
-    desc: 'Reads live availability and writes cleanings, exams, and consults straight to your calendar.',
+    desc: 'Reads live availability and writes the appointment straight to your calendar.',
   },
   {
-    badge: 'Follow up',
-    title: 'Follows up & fills gaps',
-    desc: 'Sends reminders, recalls patients who are due, and back-fills no-shows automatically.',
+    badge: 'Log',
+    title: 'Logs every call',
+    desc: 'Caller, outcome, and length on one screen — with the booking it produced, if any.',
   },
 ];
 
@@ -56,25 +56,25 @@ const OUTCOMES = [
   {
     badge: 'Availability',
     title: '100% answer rate',
-    desc: 'Every call answered, every time — no voicemail, no lost patient.',
+    desc: 'Every call answered, every time — no voicemail, no lost customer.',
     stat: '100%',
   },
   {
-    badge: 'Retention',
-    title: 'Fewer no-shows',
-    desc: 'Automatic reminders and confirmations keep your chairs full.',
-    stat: '↓',
+    badge: 'Control',
+    title: 'Your calendar, your call',
+    desc: 'Add, edit, or cancel any booking by hand from the dashboard whenever you need to.',
+    stat: '✎',
   },
   {
     badge: 'Growth',
-    title: 'More new patients',
+    title: 'More new customers',
     desc: 'The calls you used to miss become booked first appointments.',
     stat: '+',
   },
   {
     badge: 'Time back',
     title: 'Front desk freed up',
-    desc: 'Your team stays with the patient in the chair instead of on the phone.',
+    desc: 'Your team stays with the customer in front of them instead of on the phone.',
     stat: '★',
   },
   {
@@ -104,7 +104,7 @@ export default function StickyScroll() {
     <section className="bg-bg">
       <div className="mx-auto max-w-[820px] px-5 pb-14 pt-20 text-center md:px-8 wide:pb-[70px] wide:pt-[120px]">
         <h2 className="font-serif text-h2-sm font-medium text-ink wide:text-h2-serif">
-          Built for the way a dental office actually runs.
+          Built for the way a busy front desk actually runs.
         </h2>
         <p className="mt-[18px] text-[14px] font-semibold tracking-[0.02em] text-accent-deep">
           Scroll to explore ↓

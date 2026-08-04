@@ -3,7 +3,7 @@ import { authedRequest } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useDashboardRefresh } from '@/lib/dashboard-refresh';
 import { formatPhoneNumber, formatDuration } from '@/lib/format';
-import { Panel, PanelHeader, PreviewBadge } from '@/components/ui/panel';
+import { Panel, PanelHeader } from '@/components/ui/panel';
 import { Pill, type PillProps } from '@/components/ui/pill';
 import { Cell, TableEmpty, TableHead, TableRow } from '@/components/ui/data-table';
 
@@ -51,11 +51,19 @@ function dateOf(startedAt: string) {
   return new Date(startedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
+/** compliancePlan.hipaaEnabled is only set for clinic assistants (vapi_agent.py). */
+const CLINIC_TYPES = ['medical_clinic', 'dental_clinic'];
+
 export default function CallLogsView() {
-  const { hasActiveBusinessContext } = useAuth();
+  const { hasActiveBusinessContext, businessMemberships, currentBusinessId } = useAuth();
   const { refreshKey } = useDashboardRefresh();
   const hasBusiness = hasActiveBusinessContext();
   const [fetched, setFetched] = useState<Call[] | null>(null);
+
+  const businessType = businessMemberships.find(
+    (b) => b.business_id === currentBusinessId
+  )?.business_type;
+  const isClinic = CLINIC_TYPES.includes(businessType ?? '');
 
   useEffect(() => {
     if (!hasBusiness) return;
@@ -98,22 +106,17 @@ export default function CallLogsView() {
       value: avgSeconds ? formatDuration(avgSeconds) : '—',
       delta: `${withDuration.length} timed calls`,
     },
-    // No transfer outcome is recorded on call logs yet.
-    { label: 'Transferred to team', value: '9', delta: 'this week', sample: true },
   ];
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-3">
         {kpis.map((kpi) => (
           <div
             key={kpi.label}
             className="rounded-card border border-border bg-surface p-[18px] shadow-card"
           >
-            <div className="flex items-start justify-between gap-2">
-              <div className="text-[12px] font-medium text-ink3">{kpi.label}</div>
-              {kpi.sample && <PreviewBadge note="call logs do not record a transfer outcome yet" />}
-            </div>
+            <div className="text-[12px] font-medium text-ink3">{kpi.label}</div>
             <div className="mb-1 mt-[5px] text-kpi-sm font-bold text-ink lg:text-[28px]">
               {kpi.value}
             </div>
@@ -136,7 +139,9 @@ export default function CallLogsView() {
           action={
             <div className="flex shrink-0 items-center gap-2 text-[11.5px] font-medium text-ink3">
               <span className="size-[7px] rounded-full bg-accent" />
-              <span className="hidden sm:inline">HIPAA-aware mode · recordings off</span>
+              <span className="hidden sm:inline">
+                {isClinic ? 'HIPAA-aware mode · recordings off' : 'Recordings and transcripts off'}
+              </span>
               <span className="sm:hidden">Recordings off</span>
             </div>
           }

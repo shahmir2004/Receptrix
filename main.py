@@ -29,6 +29,7 @@ from models import (
     Booking,
     Appointment,
     AppointmentCreate,
+    AppointmentUpdate,
     CallLog,
     Caller
 )
@@ -36,6 +37,8 @@ from receptionist import ReceptionistAI
 from database import (
     init_database, create_booking, get_all_bookings,
     get_all_appointments, get_appointments_for_date, create_appointment,
+    get_appointments_in_range, get_appointment_by_id, update_appointment_fields,
+    delete_appointment, create_appointment_audit_event,
     get_call_logs, get_available_slots, check_time_slot_available,
     get_caller_appointments, get_or_create_caller, update_appointment_status,
     create_call_log, update_call_log, AppointmentStatus, CallStatus
@@ -1203,6 +1206,30 @@ async def get_services(access: Tuple[str, str] = Depends(require_business_access
 
 # ============ Booking/Appointment Endpoints ============
 
+def _audit_appointment(
+    business_id: str,
+    appointment_id: int,
+    event_type: str,
+    actor_id: Optional[str],
+    metadata: Optional[dict] = None,
+) -> None:
+    """Best-effort audit trail for dashboard appointment actions.
+
+    Never fails the request it is recording — a lost audit row must not lose the write.
+    """
+    try:
+        create_appointment_audit_event(
+            business_id=business_id,
+            appointment_id=appointment_id,
+            event_type=event_type,
+            source="dashboard",
+            actor_id=actor_id,
+            metadata=metadata or {},
+        )
+    except Exception:
+        logger.warning("Unable to write appointment audit event", exc_info=True)
+
+
 @app.post("/book", response_model=BookingResponse)
 async def book_appointment(request: BookingRequest):
     """Create a new booking (legacy endpoint)."""
@@ -1238,7 +1265,7 @@ async def create_new_appointment(
 ):
     """Create a new appointment (tenant-aware)."""
     try:
-        _, business_id = access
+        user_id, business_id = access
         config = get_business_config(business_id)
 
         # Find service and get duration
@@ -1266,6 +1293,18 @@ async def create_new_appointment(
 
         appointment_id = create_appointment(data, caller.id, service.duration, business_id=business_id)
 
+        _audit_appointment(
+            business_id,
+            appointment_id,
+            "created",
+            user_id,
+            {
+                "service_name": data.service_name,
+                "appointment_date": data.appointment_date,
+                "appointment_time": data.appointment_time,
+            },
+        )
+
         return {
             "success": True,
             "appointment_id": appointment_id,
@@ -1280,14 +1319,18 @@ async def create_new_appointment(
 @app.get("/appointments")
 async def list_appointments(
     date: Optional[str] = None,
+    from_date: Optional[str] = None,
+    to_date: Optional[str] = None,
     limit: int = 50,
     access: Tuple[str, str] = Depends(require_business_access),
 ):
-    """Get appointments, optionally filtered by date (tenant-aware)."""
+    """Get appointments, optionally filtered by a single date or a date range."""
     try:
         _, business_id = access
         if date:
             appointments = get_appointments_for_date(date, business_id=business_id)
+        elif from_date and to_date:
+            appointments = get_appointments_in_range(from_date, to_date, business_id=business_id)
         else:
             appointments = get_all_appointments(limit, business_id=business_id)
 
@@ -1300,9 +1343,14 @@ async def list_appointments(
 async def check_availability(
     date: str,
     service: Optional[str] = None,
+    exclude_appointment_id: Optional[int] = None,
     access: Tuple[str, str] = Depends(require_business_access),
 ):
-    """Check available time slots for a date (tenant-aware)."""
+    """Check available time slots for a date (tenant-aware).
+
+    `exclude_appointment_id` keeps the slot an appointment already holds selectable
+    while that appointment is being edited.
+    """
     try:
         _, business_id = access
         config = get_business_config(business_id)
@@ -1323,7 +1371,13 @@ async def check_availability(
                     duration = s.duration
                     break
 
-        slots = get_available_slots(date, working_hours, duration, business_id=business_id)
+        slots = get_available_slots(
+            date,
+            working_hours,
+            duration,
+            business_id=business_id,
+            exclude_appointment_id=exclude_appointment_id,
+        )
 
         return {
             "date": date,
@@ -1343,14 +1397,137 @@ async def update_appointment(
 ):
     """Update appointment status."""
     try:
-        _, business_id = access
+        user_id, business_id = access
         status_enum = AppointmentStatus(status)
         update_appointment_status(appointment_id, status_enum, business_id=business_id)
+        _audit_appointment(business_id, appointment_id, "status_changed", user_id, {"status": status})
         return {"success": True, "message": f"Appointment status updated to {status}"}
     except ValueError as exc:
         if str(exc) == "Appointment not found":
             raise HTTPException(status_code=404, detail="Appointment not found") from exc
         raise HTTPException(status_code=400, detail=f"Invalid status: {status}") from exc
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.patch("/appointments/{appointment_id}")
+async def edit_appointment(
+    appointment_id: int,
+    data: AppointmentUpdate,
+    access: Tuple[str, str] = Depends(require_business_access),
+):
+    """Edit an appointment's details (tenant-aware).
+
+    Re-validates the service against the business catalog and re-checks the slot
+    whenever date, time, or duration would change.
+    """
+    try:
+        user_id, business_id = access
+        existing = get_appointment_by_id(appointment_id, business_id=business_id)
+        if existing is None:
+            raise HTTPException(status_code=404, detail="Appointment not found")
+
+        # notes is the only nullable column here, so it is the only field allowed
+        # through as None — clearing a note has to be able to persist.
+        fields = {
+            key: value
+            for key, value in data.model_dump(exclude_unset=True).items()
+            if value is not None or key == "notes"
+        }
+        if not fields:
+            raise HTTPException(status_code=400, detail="No fields to update")
+        if fields.get("status") is not None:
+            fields["status"] = AppointmentStatus(fields["status"]).value
+
+        duration = existing.duration_minutes
+        if "service_name" in fields:
+            config = get_business_config(business_id)
+            service = next(
+                (s for s in config.services if s.name.lower() == fields["service_name"].lower()),
+                None,
+            )
+            if not service:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Service '{fields['service_name']}' not found",
+                )
+            duration = service.duration
+            fields["duration_minutes"] = duration
+
+        new_date = fields.get("appointment_date", existing.appointment_date)
+        new_time = fields.get("appointment_time", existing.appointment_time)
+        reschedules = (
+            new_date != existing.appointment_date
+            or new_time != existing.appointment_time
+            or duration != existing.duration_minutes
+        )
+        if reschedules and not check_time_slot_available(
+            new_date,
+            new_time,
+            duration,
+            business_id=business_id,
+            exclude_appointment_id=appointment_id,
+        ):
+            raise HTTPException(status_code=400, detail="Time slot not available")
+
+        updated = update_appointment_fields(appointment_id, fields, business_id=business_id)
+
+        _audit_appointment(
+            business_id,
+            appointment_id,
+            "updated",
+            user_id,
+            {
+                "changed": sorted(fields.keys()),
+                "before": {
+                    "service_name": existing.service_name,
+                    "appointment_date": existing.appointment_date,
+                    "appointment_time": existing.appointment_time,
+                    "duration_minutes": existing.duration_minutes,
+                    "status": existing.status.value,
+                },
+            },
+        )
+
+        return {"success": True, "appointment": updated.model_dump()}
+    except HTTPException:
+        raise
+    except ValueError as exc:
+        if str(exc) == "Appointment not found":
+            raise HTTPException(status_code=404, detail="Appointment not found") from exc
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.delete("/appointments/{appointment_id}")
+async def remove_appointment(
+    appointment_id: int,
+    access: Tuple[str, str] = Depends(require_business_admin),
+):
+    """Permanently delete an appointment. Owner/admin only, mirroring the RLS policy."""
+    try:
+        user_id, business_id = access
+        existing = get_appointment_by_id(appointment_id, business_id=business_id)
+        if existing is None:
+            raise HTTPException(status_code=404, detail="Appointment not found")
+
+        # Written before the delete: appointment_audit_events.appointment_id is
+        # ON DELETE SET NULL, so the id only survives inside metadata.
+        _audit_appointment(
+            business_id,
+            appointment_id,
+            "deleted",
+            user_id,
+            {"deleted_appointment_id": appointment_id, "snapshot": existing.model_dump(mode="json")},
+        )
+
+        delete_appointment(appointment_id, business_id=business_id)
+        return {"success": True, "message": "Appointment deleted"}
+    except HTTPException:
+        raise
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="Appointment not found") from exc
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

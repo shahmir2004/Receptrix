@@ -249,6 +249,24 @@ def get_call_logs(
 
 # ============ Appointment Operations ============
 
+def _row_to_appointment(row: dict) -> Appointment:
+    """Map an `appointments` row onto the Appointment model."""
+    return Appointment(
+        id=row["id"],
+        caller_id=row["caller_id"],
+        caller_name=row["caller_name"],
+        caller_phone=row["caller_phone"],
+        service_name=row["service_name"],
+        appointment_date=row["appointment_date"],
+        appointment_time=row["appointment_time"],
+        duration_minutes=row["duration_minutes"],
+        status=AppointmentStatus(row["status"]),
+        notes=row["notes"],
+        created_at=datetime.fromisoformat(row["created_at"]),
+        reminder_sent=bool(row["reminder_sent"])
+    )
+
+
 def create_appointment(
     data: AppointmentCreate,
     caller_id: Optional[int] = None,
@@ -324,33 +342,56 @@ def get_appointments_for_date(
         query = query.eq("business_id", business_id)
     result = query.execute()
 
-    appointments = []
-    for row in result.data:
-        appointments.append(Appointment(
-            id=row["id"],
-            caller_id=row["caller_id"],
-            caller_name=row["caller_name"],
-            caller_phone=row["caller_phone"],
-            service_name=row["service_name"],
-            appointment_date=row["appointment_date"],
-            appointment_time=row["appointment_time"],
-            duration_minutes=row["duration_minutes"],
-            status=AppointmentStatus(row["status"]),
-            notes=row["notes"],
-            created_at=datetime.fromisoformat(row["created_at"]),
-            reminder_sent=bool(row["reminder_sent"])
-        ))
+    return [_row_to_appointment(row) for row in result.data]
 
-    return appointments
+
+def get_appointments_in_range(
+    start_date: str,
+    end_date: str,
+    business_id: Optional[str] = None
+) -> List[Appointment]:
+    """Get all appointments between two YYYY-MM-DD dates, inclusive."""
+    sb = get_supabase()
+
+    query = sb.table("appointments").select("*").gte(
+        "appointment_date", start_date
+    ).lte("appointment_date", end_date).order("appointment_date").order("appointment_time")
+    if business_id:
+        query = query.eq("business_id", business_id)
+    result = query.execute()
+
+    return [_row_to_appointment(row) for row in result.data]
+
+
+def get_appointment_by_id(
+    appointment_id: int,
+    business_id: Optional[str] = None
+) -> Optional[Appointment]:
+    """Get a single appointment, scoped to a business when given."""
+    sb = get_supabase()
+
+    query = sb.table("appointments").select("*").eq("id", appointment_id)
+    if business_id:
+        query = query.eq("business_id", business_id)
+    result = query.limit(1).execute()
+
+    if not result.data:
+        return None
+    return _row_to_appointment(result.data[0])
 
 
 def check_time_slot_available(
     date: str,
     time: str,
     duration: int = 30,
-    business_id: Optional[str] = None
+    business_id: Optional[str] = None,
+    exclude_appointment_id: Optional[int] = None
 ) -> bool:
-    """Check if a time slot is available."""
+    """Check if a time slot is available.
+
+    `exclude_appointment_id` skips one appointment in the overlap test, so an
+    appointment being edited does not collide with the slot it already holds.
+    """
     appointments = get_appointments_for_date(date, business_id=business_id)
 
     # Parse requested time
@@ -358,6 +399,9 @@ def check_time_slot_available(
     requested_end = requested_start + timedelta(minutes=duration)
 
     for apt in appointments:
+        if exclude_appointment_id is not None and apt.id == exclude_appointment_id:
+            continue
+
         apt_start = datetime.strptime(f"{apt.appointment_date} {apt.appointment_time}", "%Y-%m-%d %H:%M")
         apt_end = apt_start + timedelta(minutes=apt.duration_minutes)
 
@@ -372,7 +416,8 @@ def get_available_slots(
     date: str,
     working_hours: str,
     service_duration: int = 30,
-    business_id: Optional[str] = None
+    business_id: Optional[str] = None,
+    exclude_appointment_id: Optional[int] = None
 ) -> List[str]:
     """Get available time slots for a date."""
     available_slots = []
@@ -394,7 +439,13 @@ def get_available_slots(
         current = start_time
         while current + timedelta(minutes=service_duration) <= end_time:
             time_str = current.strftime("%H:%M")
-            if check_time_slot_available(date, time_str, service_duration, business_id=business_id):
+            if check_time_slot_available(
+                date,
+                time_str,
+                service_duration,
+                business_id=business_id,
+                exclude_appointment_id=exclude_appointment_id,
+            ):
                 available_slots.append(time_str)
             current += timedelta(minutes=30)
     except Exception as e:
@@ -417,24 +468,7 @@ def get_all_appointments(
         query = query.eq("business_id", business_id)
     result = query.execute()
 
-    appointments = []
-    for row in result.data:
-        appointments.append(Appointment(
-            id=row["id"],
-            caller_id=row["caller_id"],
-            caller_name=row["caller_name"],
-            caller_phone=row["caller_phone"],
-            service_name=row["service_name"],
-            appointment_date=row["appointment_date"],
-            appointment_time=row["appointment_time"],
-            duration_minutes=row["duration_minutes"],
-            status=AppointmentStatus(row["status"]),
-            notes=row["notes"],
-            created_at=datetime.fromisoformat(row["created_at"]),
-            reminder_sent=bool(row["reminder_sent"])
-        ))
-
-    return appointments
+    return [_row_to_appointment(row) for row in result.data]
 
 
 def update_appointment_status(
@@ -448,6 +482,50 @@ def update_appointment_status(
     query = sb.table("appointments").update({
         "status": status.value
     }).eq("id", appointment_id)
+    if business_id:
+        query = query.eq("business_id", business_id)
+
+    result = query.execute()
+    if not result.data:
+        raise ValueError("Appointment not found")
+
+
+def update_appointment_fields(
+    appointment_id: int,
+    fields: dict,
+    business_id: Optional[str] = None,
+) -> Appointment:
+    """Apply a partial update to an appointment and return the stored row."""
+    if not fields:
+        existing = get_appointment_by_id(appointment_id, business_id=business_id)
+        if existing is None:
+            raise ValueError("Appointment not found")
+        return existing
+
+    sb = get_supabase()
+
+    query = sb.table("appointments").update(fields).eq("id", appointment_id)
+    if business_id:
+        query = query.eq("business_id", business_id)
+
+    result = query.execute()
+    if not result.data:
+        raise ValueError("Appointment not found")
+    return _row_to_appointment(result.data[0])
+
+
+def delete_appointment(
+    appointment_id: int,
+    business_id: Optional[str] = None,
+) -> None:
+    """Permanently remove an appointment.
+
+    `appointment_audit_events.appointment_id` and `call_logs.appointment_id` are both
+    ON DELETE SET NULL, so audit rows and call logs survive with a null link.
+    """
+    sb = get_supabase()
+
+    query = sb.table("appointments").delete().eq("id", appointment_id)
     if business_id:
         query = query.eq("business_id", business_id)
 
@@ -470,24 +548,7 @@ def get_caller_appointments(
         query = query.eq("business_id", business_id)
     result = query.execute()
 
-    appointments = []
-    for row in result.data:
-        appointments.append(Appointment(
-            id=row["id"],
-            caller_id=row["caller_id"],
-            caller_name=row["caller_name"],
-            caller_phone=row["caller_phone"],
-            service_name=row["service_name"],
-            appointment_date=row["appointment_date"],
-            appointment_time=row["appointment_time"],
-            duration_minutes=row["duration_minutes"],
-            status=AppointmentStatus(row["status"]),
-            notes=row["notes"],
-            created_at=datetime.fromisoformat(row["created_at"]),
-            reminder_sent=bool(row["reminder_sent"])
-        ))
-
-    return appointments
+    return [_row_to_appointment(row) for row in result.data]
 
 
 # ============ Legacy Booking Operations (backward compatibility) ============

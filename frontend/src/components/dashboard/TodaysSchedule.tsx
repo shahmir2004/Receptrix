@@ -1,22 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { authedRequest } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useDashboardRefresh } from '@/lib/dashboard-refresh';
+import { fetchAppointmentsForDate, todayIso, type Appointment } from '@/lib/appointments';
 import { formatTime, capitalize } from '@/lib/format';
 import { initialsOf } from '@/lib/dashboard-nav';
 import { statusTone } from '@/lib/status-tone';
 import { Panel, PanelHeader } from '@/components/ui/panel';
 import { Pill } from '@/components/ui/pill';
-
-interface Appointment {
-  id?: number;
-  caller_name: string;
-  service_name: string;
-  appointment_time: string;
-  duration_minutes?: number;
-  status: string;
-}
 
 export function TodaysSchedule() {
   const { hasActiveBusinessContext } = useAuth();
@@ -29,13 +20,10 @@ export function TodaysSchedule() {
     if (!hasBusiness) return;
 
     let cancelled = false;
-    const today = new Date().toISOString().split('T')[0];
 
-    authedRequest<{ appointments: Appointment[] }>(`/appointments?date=${today}`, {
-      method: 'GET',
-    })
-      .then((data) => {
-        if (!cancelled) setFetched(data.appointments || []);
+    fetchAppointmentsForDate(todayIso())
+      .then((items) => {
+        if (!cancelled) setFetched(items);
       })
       .catch((error) => {
         console.error("Failed to load today's schedule:", error);
@@ -56,10 +44,10 @@ export function TodaysSchedule() {
         title="Today's schedule"
         action={
           <Link
-            to="/dashboard/schedule"
+            to="/dashboard/calendar"
             className="shrink-0 text-[12.5px] font-semibold text-primary hover:opacity-80"
           >
-            Chair view →
+            Calendar →
           </Link>
         }
       />

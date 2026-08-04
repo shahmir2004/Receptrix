@@ -33,7 +33,7 @@ export const CALL_TYPE_PHOTOS: Record<string, PhotoSlot> = {
     src: '/photos/03-calendar.jpg',
     alt: 'An open week planner on a desk beside a coffee cup',
   },
-  'insurance card': {
+  'service list': {
     src: '/photos/04-insurance.jpg',
     alt: 'Hands holding a card over a reception counter next to a clipboard',
   },

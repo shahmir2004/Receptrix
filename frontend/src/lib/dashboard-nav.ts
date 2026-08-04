@@ -1,11 +1,10 @@
 import {
   CalendarDays,
-  Columns3,
+  CalendarRange,
   Headset,
   LayoutGrid,
   PenLine,
   Phone,
-  RefreshCw,
   Settings,
   type LucideIcon,
 } from 'lucide-react';
@@ -32,15 +31,11 @@ export const NAV_GROUPS: NavGroup[] = [
     heading: 'Today',
     items: [
       { to: '/dashboard', label: 'Overview', icon: LayoutGrid, end: true },
-      { to: '/dashboard/schedule', label: 'Chair schedule', icon: Columns3, needsBusiness: true },
+      { to: '/dashboard/calendar', label: 'Calendar', icon: CalendarRange, needsBusiness: true },
       { to: '/dashboard/appointments', label: 'Appointments', icon: CalendarDays, needsBusiness: true },
       { to: '/dashboard/calls', label: 'Call logs', icon: Phone, needsBusiness: true },
       { to: '/dashboard/call-agent', label: 'Call agent', icon: Headset, demoOnly: true },
     ],
-  },
-  {
-    heading: 'Growth',
-    items: [{ to: '/dashboard/recall', label: 'Recall & reviews', icon: RefreshCw, needsBusiness: true }],
   },
   {
     heading: 'Configure',
@@ -54,9 +49,9 @@ export const NAV_GROUPS: NavGroup[] = [
 /** The five bottom-tab destinations below lg. "More" lands on Settings. */
 export const MOBILE_TABS: NavItem[] = [
   { to: '/dashboard', label: 'Today', icon: LayoutGrid, end: true },
-  { to: '/dashboard/schedule', label: 'Chairs', icon: Columns3 },
+  { to: '/dashboard/calendar', label: 'Calendar', icon: CalendarRange },
+  { to: '/dashboard/appointments', label: 'Bookings', icon: CalendarDays },
   { to: '/dashboard/calls', label: 'Calls', icon: Phone },
-  { to: '/dashboard/recall', label: 'Recall', icon: RefreshCw },
   { to: '/dashboard/settings', label: 'More', icon: Settings },
 ];
 
@@ -68,11 +63,11 @@ interface ViewMeta {
 const VIEW_META: Record<string, ViewMeta> = {
   '/dashboard': {
     title: 'Today',
-    sub: 'Everything your front desk handled while you were chairside.',
+    sub: 'Everything your front desk handled while you were busy.',
   },
-  '/dashboard/schedule': {
-    title: 'Chair schedule',
-    sub: 'Your operatories, hour by hour.',
+  '/dashboard/calendar': {
+    title: 'Calendar',
+    sub: 'Every booking, month by month and hour by hour.',
   },
   '/dashboard/call-agent': {
     title: 'Call agent',
@@ -80,24 +75,20 @@ const VIEW_META: Record<string, ViewMeta> = {
   },
   '/dashboard/appointments': {
     title: 'Appointments',
-    sub: 'Every booking, with insurance status at a glance.',
+    sub: 'Add, edit, and cancel bookings.',
   },
   '/dashboard/calls': { title: 'Call logs', sub: 'Every call answered, with the outcome.' },
-  '/dashboard/recall': {
-    title: 'Recall, recovery & reviews',
-    sub: 'Bring patients back and keep chairs full.',
-  },
   '/dashboard/front-desk': {
     title: 'Front desk setup',
     sub: 'How Receptrix greets, books, and escalates.',
   },
-  '/dashboard/settings': { title: 'Settings', sub: 'Practice, providers, and plan.' },
+  '/dashboard/settings': { title: 'Settings', sub: 'Business, account, and plan.' },
 };
 
-export function viewMeta(pathname: string, practiceName?: string | null): ViewMeta {
+export function viewMeta(pathname: string, businessName?: string | null): ViewMeta {
   const meta = VIEW_META[pathname] ?? VIEW_META['/dashboard'];
-  if (pathname === '/dashboard' && practiceName) {
-    return { ...meta, title: `Today at ${practiceName}` };
+  if (pathname === '/dashboard' && businessName) {
+    return { ...meta, title: `Today at ${businessName}` };
   }
   return meta;
 }

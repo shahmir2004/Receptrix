@@ -8,25 +8,25 @@ const QUESTIONS = [
     },
     {
       q: 'What kinds of calls can it handle?',
-      a: 'New-patient intake, reschedules and cancellations, hours and directions, insurance questions — and it routes real emergencies to your team per your rules.',
+      a: 'New-customer intake and booking, your services and prices, opening hours, and what is actually available on a given day — and it transfers to your team when a caller needs a person.',
     },
     {
-      q: 'How is patient information kept private?',
+      q: 'How is customer information kept private?',
       a: 'Clinic lines run in a HIPAA-aware mode with recordings and transcripts disabled. Calls are logged without storing PHI, and BAAs are in place with our voice, data, and hosting providers.',
     },
     {
-      q: 'Is there a free trial?',
-      a: 'Every plan includes a 3-day free trial so you can hear it handle live calls before committing.',
+      q: 'Can I change a booking myself?',
+      a: 'Yes. The dashboard calendar lets you add, edit, cancel, or delete any appointment by hand — including the ones Receptrix booked over the phone.',
     },
   ],
   [
     {
       q: "How long until we're live?",
-      a: 'Most practices are live in under 20 minutes — describe your services, hours, and greeting, request a number, and turn it on.',
+      a: 'Most businesses are live in under 20 minutes — describe your services, hours, and greeting, request a number, and turn it on.',
     },
     {
-      q: 'What happens with an emergency call?',
-      a: 'It follows your escalation rules — transferring urgent calls to your on-call number or taking a detailed message exactly as you instruct.',
+      q: 'What happens when a caller needs a person?',
+      a: 'It transfers the call to the number you set in Front desk setup, and says the handoff message you wrote.',
     },
     {
       q: 'Does it work after hours and weekends?',
@@ -34,7 +34,7 @@ const QUESTIONS = [
     },
     {
       q: "Will callers know it's automated?",
-      a: "It sounds natural and conversational, and you set the greeting and tone so it speaks in your practice's voice.",
+      a: "It sounds natural and conversational, and you set the greeting and tone so it speaks in your business's voice.",
     },
   ],
 ];
@@ -57,7 +57,7 @@ export default function FAQ() {
   return (
     <section id="faq" className="border-y border-border2 bg-bg2">
       <div className="mx-auto max-w-[1000px] px-5 py-16 md:px-8 wide:py-24">
-        <SectionHeading className="mb-11" eyebrow="FAQ" title="Questions dentists ask" />
+        <SectionHeading className="mb-11" eyebrow="FAQ" title="Questions we get asked" />
 
         <div className="grid gap-x-12 wide:grid-cols-2">
           {QUESTIONS.map((column, index) => (

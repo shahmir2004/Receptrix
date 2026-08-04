@@ -7,19 +7,19 @@ const FEATURES = [
   },
   {
     title: 'Books into your schedule',
-    body: 'Checks live availability and books cleanings, exams, and consults straight into your calendar.',
+    body: 'Checks live availability against your hours and writes the booking straight to your calendar.',
   },
   {
-    title: 'Handles the everyday asks',
-    body: 'Reschedules, cancellations, hours, directions, and insurance questions — answered in your words.',
+    title: 'Answers the everyday asks',
+    body: 'Your services, prices, opening hours, and what is free this week — answered in your words.',
   },
   {
-    title: 'Routes real emergencies',
-    body: 'Follows your escalation rules — transfers urgent calls to your on-call number or takes a message.',
+    title: 'Routes urgent calls',
+    body: 'Transfers to the number you set when a caller needs a person, and says what you tell it to say.',
   },
   {
-    title: 'Fills no-shows & recalls',
-    body: 'Sends reminders, offers open slots to your waitlist, and nudges patients due for a recall.',
+    title: 'Every call and booking logged',
+    body: 'One dashboard for the call log and the calendar — add, edit, or cancel any booking by hand.',
   },
   {
     title: 'HIPAA-aware by default',
@@ -40,7 +40,7 @@ export default function Features() {
               <span className="text-accent">without the front desk</span>
             </>
           }
-          sub="From the first ring to the follow-up text, Receptrix runs the phones so your team can stay with the patient in the chair."
+          sub="From the first ring to the booked appointment, Receptrix runs the phones so your team can stay with the customer in front of them."
         />
 
         <div className="grid gap-4 sm:grid-cols-2 wide:grid-cols-3">
