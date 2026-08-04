@@ -24,11 +24,11 @@ const PLANS = [
     blurb: 'For dental offices booking cleanings, exams, and consults.',
     featured: true,
     features: [
-      'Everything in Medical, plus:',
-      'Dental service & procedure catalog',
-      'Recall & reminder automation',
-      'No-show & waitlist recovery',
-      'Post-visit follow-up & reviews',
+      'Dedicated US phone number',
+      'Receptionist tuned for dental offices',
+      'Live appointment booking',
+      'HIPAA-aware, no recordings',
+      '500 voice minutes included',
     ],
   },
   {
@@ -58,7 +58,7 @@ export default function Pricing() {
               One flat monthly price. <span className="text-ink3">No per-minute surprises.</span>
             </>
           }
-          sub="Every plan includes a 3-day free trial."
+          sub="Every plan includes one US number and 500 voice minutes a month."
         />
 
         <div className="grid items-start gap-5 wide:grid-cols-3">
@@ -103,7 +103,7 @@ export default function Pricing() {
                     : 'border border-border bg-surface2 text-ink hover:bg-surface'
                 )}
               >
-                Start free trial
+                Get started
               </Link>
 
               <div className="flex flex-col gap-[11px]">

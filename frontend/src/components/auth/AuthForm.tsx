@@ -216,7 +216,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
       </h1>
       <p className="mb-[26px] text-body text-ink2">
         {isSignUp
-          ? 'Start automating your calls in minutes — no card required for the 3-day trial.'
+          ? 'Set up your services, hours, and greeting — then turn on your front desk line.'
           : 'Sign in to see the calls your front desk handled today.'}
       </p>
 

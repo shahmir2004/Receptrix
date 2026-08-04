@@ -7,7 +7,7 @@ const STATS = [
   { target: 100, suffix: '%', label: 'Calls answered' },
   { target: 1, suffix: ' ring', label: 'To pick up' },
   { target: 20, suffix: ' min', label: 'To go live' },
-  { target: 3, suffix: '-day', label: 'Free trial' },
+  { target: 500, suffix: ' min', label: 'Voice included' },
 ];
 
 function Stat({ target, suffix, label }: (typeof STATS)[number]) {

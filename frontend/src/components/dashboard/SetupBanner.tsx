@@ -9,7 +9,7 @@ export function SetupBanner() {
         <div>
           <h3 className="text-[14px] font-bold text-ink">Finish setup to start taking calls</h3>
           <p className="mt-1 text-[13px] leading-[1.55] text-ink2">
-            You are signed in, but no practice is linked yet. Create one in Settings to unlock
+            You are signed in, but no business is linked yet. Create one in Settings to unlock
             appointments, call logs, and your front desk line.
           </p>
         </div>

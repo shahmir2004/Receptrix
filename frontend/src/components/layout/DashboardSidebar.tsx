@@ -136,7 +136,7 @@ export function DashboardSidebar({ className }: { className?: string }) {
             {currentUser?.full_name || 'Signed in'}
           </div>
           <div className="truncate text-[11px] font-medium text-ink3">
-            {activeBusiness?.business_name || 'No practice linked'}
+            {activeBusiness?.business_name || 'No business linked'}
           </div>
         </div>
         <button

@@ -21,7 +21,7 @@ export default function Hero() {
           </h1>
 
           <p className="mb-[34px] max-w-[460px] text-[16px] leading-[1.65] text-ink2 wide:text-lead">
-            Receptrix answers every call, books the appointment, and follows up automatically —
+            Receptrix answers every call and books the appointment straight into your calendar —
             recovering the{' '}
             <CountUp
               to={LOST_REVENUE}

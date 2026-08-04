@@ -32,21 +32,3 @@ export function PanelHeader({ title, sub, action, className }: PanelHeaderProps)
     </div>
   );
 }
-
-/**
- * Marks a figure that belongs to a feature still to ship, so demo values are
- * never mistaken for live practice data. Remove each one as its endpoint lands.
- */
-export function PreviewBadge({ note, className }: { note?: string; className?: string }) {
-  return (
-    <span
-      title={note ? `Preview — ${note}` : 'Preview — sample values until this feature ships'}
-      className={cn(
-        'rounded-pill bg-surface2 px-[7px] py-[3px] text-[9.5px] font-semibold uppercase tracking-[0.08em] text-ink3',
-        className
-      )}
-    >
-      Preview
-    </span>
-  );
-}
