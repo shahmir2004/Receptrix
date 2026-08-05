@@ -63,6 +63,38 @@ Create each paid plan as a Lemon Squeezy subscription product or variant, then e
 
 For no-payment testing, keep the Lemon store and API key in Test mode, keep `LEMONSQUEEZY_TEST_MODE=true`, and use Lemon's test card numbers in checkout. Keep `BYPASS_BILLING_FOR_DEMO=false` when testing Lemon itself, otherwise Receptrix will bypass the provider and you will not know whether Lemon is connected.
 
+## Vapi Tools Point At One URL Only
+
+The booking tools (`list_services`, `get_hours`, `check_availability`,
+`book_appointment`, `lookup_caller`, `transfer_call`, `end_call`) are created once
+per Vapi account and each carries a single `server.url`. Local and deployed
+environments cannot both own them.
+
+Point them at the deployed service. Local development still books correctly,
+because the tool call reaches the deployed server, which writes to the same
+Supabase project the local dashboard reads.
+
+Three settings must agree or booking fails silently — the agent tells the caller
+it booked something that was never written:
+
+- each tool's `server.url` is `SERVER_URL` + `/webhooks/vapi`
+- `VAPI_WEBHOOK_SECRET` on the server matches the `X-Vapi-Secret` header stored on
+  the tools; a mismatch answers every tool call with 401
+- `ALLOWED_HOSTS` contains the deployed host, or `TrustedHostMiddleware` answers
+  every tool call with 400 before it reaches any handler
+
+Repoint tools after changing `SERVER_URL` with `VapiClient.update_tool`, passing
+`{"server": _server_config(new_url)}` for each id in
+`vapi_phone_numbers.vapi_tool_ids`.
+
+## Cold Starts Break Tool Calls
+
+Vapi tools are created with `timeoutSeconds: 20`. A Render instance that has spun
+down takes considerably longer than that to answer its first request, so the first
+tool call of a demo after an idle period times out and the booking is lost. Keep
+the service warm (paid instance, or an external ping against `/health`) before
+demoing.
+
 ## Webhooks
 
 Configure provider webhooks against the deployed backend:

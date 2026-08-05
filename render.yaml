@@ -38,9 +38,18 @@ services:
         value: "600"
       - key: VAPI_DEMO_BUSINESS_ID
         sync: false
+      # Leave EMPTY unless the demo assistant is external and has its booking
+      # tools attached on Vapi. When set, the demo resolves no tool ids and the
+      # agent can talk but never book. Empty resolves it from vapi_phone_numbers,
+      # which carries the provisioned tool ids.
       - key: VAPI_DEMO_ASSISTANT_ID
         sync: false
       - key: VAPI_DEMO_PHONE_NUMBER_ID
+        sync: false
+      # Required for the demo dashboard account to be auto-created and linked.
+      - key: DEMO_ACCOUNT_EMAIL
+        sync: false
+      - key: DEMO_ACCOUNT_PASSWORD
         sync: false
       - key: BYPASS_BILLING_FOR_DEMO
         sync: false
