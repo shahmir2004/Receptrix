@@ -1632,11 +1632,29 @@ async def health_check():
     if require_prod_ready and not voice_ok:
         overall_ok = False
 
-    web_demo_ok = bool(
-        (os.getenv("VAPI_PUBLIC_KEY") or os.getenv("VAPI_WEB_PUBLIC_KEY"))
-        and os.getenv("VAPI_DEMO_ASSISTANT_ID")
-    )
-    checks["web_voice_demo"] = "configured" if web_demo_ok else "missing VAPI_PUBLIC_KEY or VAPI_DEMO_ASSISTANT_ID"
+    # The assistant may come from VAPI_DEMO_ASSISTANT_ID *or* be resolved from the
+    # demo business's vapi_phone_numbers row — checking only the env var reported a
+    # working demo as broken. Report the tool ids too: an assistant with no tools
+    # can hold a conversation but cannot book.
+    has_public_key = bool(os.getenv("VAPI_PUBLIC_KEY") or os.getenv("VAPI_WEB_PUBLIC_KEY"))
+    demo_assistant_id = os.getenv("VAPI_DEMO_ASSISTANT_ID", "").strip()
+    demo_tool_ids: list = []
+    if not demo_assistant_id:
+        try:
+            _, demo_assistant_id, demo_row = _landing_demo_assistant_config()
+            demo_tool_ids = demo_row.get("vapi_tool_ids") or []
+        except Exception:
+            demo_assistant_id = ""
+
+    web_demo_ok = bool(has_public_key and demo_assistant_id)
+    if not has_public_key:
+        checks["web_voice_demo"] = "missing VAPI_PUBLIC_KEY"
+    elif not demo_assistant_id:
+        checks["web_voice_demo"] = "no demo assistant (set VAPI_DEMO_ASSISTANT_ID or provision the demo business)"
+    elif not demo_tool_ids:
+        checks["web_voice_demo"] = "configured (no booking tools resolved — the demo can talk but not book)"
+    else:
+        checks["web_voice_demo"] = f"configured ({len(demo_tool_ids)} booking tools)"
     if require_prod_ready and not web_demo_ok:
         overall_ok = False
 

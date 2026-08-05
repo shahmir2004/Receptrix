@@ -74,6 +74,22 @@ class VapiClient:
         except (AttributeError, TypeError):
             return await self._request("POST", "/tool", payload)
 
+    async def list_tools(self) -> list[dict[str, Any]]:
+        result = await self._request("GET", "/tool", None)
+        return result if isinstance(result, list) else []
+
+    async def update_tool(self, tool_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """Patch an existing tool — used to repoint a tool's server URL.
+
+        Without this, a changed SERVER_URL (a new tunnel, a new deploy host) left
+        every provisioned tool pointing at an address Vapi can no longer reach, and
+        the only remedy was creating a duplicate set.
+        """
+        try:
+            return self._to_dict(await self.sdk.tools.update(tool_id, request=payload))
+        except (AttributeError, TypeError):
+            return await self._request("PATCH", f"/tool/{tool_id}", payload)
+
     async def get_assistant(self, assistant_id: str) -> dict[str, Any]:
         try:
             return self._to_dict(await self.sdk.assistants.get(assistant_id))

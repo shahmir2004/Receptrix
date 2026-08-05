@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 from datetime import datetime
@@ -526,9 +527,13 @@ def provider_call_id(message: dict[str, Any]) -> Optional[str]:
 
 
 def _tool_calls(message: dict[str, Any]) -> list[dict[str, Any]]:
-    calls = message.get("toolCallList")
-    if isinstance(calls, list):
-        return [c for c in calls if isinstance(c, dict)]
+    # Vapi has shipped three spellings of this list across API versions, and a
+    # tool-calls payload we fail to parse is answered with an empty result — the
+    # agent then tells the caller it booked something that never existed.
+    for key in ("toolCallList", "toolCalls", "tool_calls"):
+        calls = message.get(key)
+        if isinstance(calls, list):
+            return [c for c in calls if isinstance(c, dict)]
     single = message.get("toolCall")
     if isinstance(single, dict):
         return [single]
@@ -548,13 +553,30 @@ def _tool_name(tool_call: dict[str, Any]) -> str:
     return ""
 
 
+def _coerce_args(value: Any) -> Optional[dict[str, Any]]:
+    """Accept an args object, or the JSON string OpenAI-style tool calls carry."""
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, str) and value.strip():
+        try:
+            parsed = json.loads(value)
+        except (ValueError, TypeError):
+            return None
+        if isinstance(parsed, dict):
+            return parsed
+    return None
+
+
 def _tool_args(tool_call: dict[str, Any]) -> dict[str, Any]:
-    args = tool_call.get("arguments")
-    if isinstance(args, dict):
-        return args
+    # `function.arguments` is the shape Vapi documents and the one this previously
+    # missed entirely, so a real booking arrived with no name, date or time.
+    candidates = [tool_call.get("arguments")]
     function = tool_call.get("function", {})
     if isinstance(function, dict):
-        params = function.get("parameters")
-        if isinstance(params, dict):
-            return params
+        candidates.extend([function.get("arguments"), function.get("parameters")])
+
+    for candidate in candidates:
+        args = _coerce_args(candidate)
+        if args is not None:
+            return args
     return {}
