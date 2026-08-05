@@ -46,14 +46,25 @@ export const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
-/** The five bottom-tab destinations below lg. "More" lands on Settings. */
-export const MOBILE_TABS: NavItem[] = [
+/**
+ * Bottom-tab destinations below lg. "More" lands on Settings.
+ *
+ * The demo business gets a sixth tab: the sidebar is hidden on mobile, so
+ * without it the Call agent page has no route in at all on a phone — which is
+ * the one thing a demo account is for.
+ */
+const MOBILE_TABS_BASE: NavItem[] = [
   { to: '/dashboard', label: 'Today', icon: LayoutGrid, end: true },
   { to: '/dashboard/calendar', label: 'Calendar', icon: CalendarRange },
   { to: '/dashboard/appointments', label: 'Bookings', icon: CalendarDays },
+  { to: '/dashboard/call-agent', label: 'Agent', icon: Headset, demoOnly: true },
   { to: '/dashboard/calls', label: 'Calls', icon: Phone },
   { to: '/dashboard/settings', label: 'More', icon: Settings },
 ];
+
+export function mobileTabs(isDemoBusiness: boolean): NavItem[] {
+  return MOBILE_TABS_BASE.filter((tab) => !tab.demoOnly || isDemoBusiness);
+}
 
 interface ViewMeta {
   title: string;
