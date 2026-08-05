@@ -31,6 +31,10 @@ Thumbs.db
 # Environment variables
 .env
 .env.local
+# Any .env sidecar (.env.bak, .env.production, …) — never commit real secrets.
+# .env.example is force-tracked below because it holds placeholders only.
+.env.*
+!.env.example
 .CLAUDE.md
 
 # Frontend dependencies
