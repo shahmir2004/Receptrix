@@ -71,10 +71,13 @@ services:
         sync: false
       - key: LEMONSQUEEZY_CANCEL_URL
         sync: false
+      # The browser origin is the custom domain; the Vapi tools call back on the
+      # onrender host, so both must be trusted or TrustedHostMiddleware answers
+      # every tool call with 400 before any handler runs.
       - key: ALLOWED_ORIGINS
-        sync: false
+        value: https://receptrix.org
       - key: ALLOWED_HOSTS
-        sync: false
+        value: receptrix.org,receptrix.onrender.com
       - key: COOKIE_SECURE
         value: "true"
       - key: COOKIE_SAMESITE
