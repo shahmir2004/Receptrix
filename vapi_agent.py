@@ -264,6 +264,40 @@ def dental_demo_model_override(
     return None
 
 
+def _float_env(name: str, default: float) -> float:
+    try:
+        return float(os.getenv(name, "").strip() or default)
+    except ValueError:
+        return default
+
+
+def latency_plans() -> dict[str, Any]:
+    """Turn-taking settings that decide how long a caller waits before a reply.
+
+    The stock smart-endpointing curve tops out around two seconds of silence
+    before the agent starts talking, which is the bulk of the perceived lag on a
+    demo call. The shorter curve keeps the same shape and caps the wait instead.
+    Raise VAPI_ENDPOINT_MAX_MS if the agent starts talking over callers who pause
+    mid-sentence.
+    """
+    max_wait_ms = int(_float_env("VAPI_ENDPOINT_MAX_MS", 900))
+    return {
+        "startSpeakingPlan": {
+            "waitSeconds": _float_env("VAPI_START_WAIT_SECONDS", 0.2),
+            "smartEndpointingPlan": {
+                "provider": "livekit",
+                "waitFunction": f"{max_wait_ms} / (1 + exp(-10 * (x - 0.5)))",
+            },
+        },
+        "stopSpeakingPlan": {
+            "numWords": 0,
+            "voiceSeconds": 0.2,
+            # How long the agent stays quiet after being interrupted.
+            "backoffSeconds": _float_env("VAPI_BACKOFF_SECONDS", 0.6),
+        },
+    }
+
+
 def demo_assistant_overrides(
     business_id: str,
     source: str,
@@ -290,6 +324,7 @@ def demo_assistant_overrides(
             "receptrix_business_id": business_id,
             "demo_mode": "web" if is_web else "phone",
         },
+        **latency_plans(),
     }
     model = dental_demo_model_override(tool_ids, base_model, business_id)
     if model:
@@ -341,6 +376,7 @@ def build_assistant_payload(
         "clientMessages": [],
         "maxDurationSeconds": int(os.getenv("VAPI_MAX_CALL_SECONDS", "600")),
         "endCallMessage": "Thank you for calling. Have a good day.",
+        **latency_plans(),
         "compliancePlan": {"hipaaEnabled": True},
         "artifactPlan": {
             "recordingEnabled": False,

@@ -385,14 +385,19 @@ def check_time_slot_available(
     time: str,
     duration: int = 30,
     business_id: Optional[str] = None,
-    exclude_appointment_id: Optional[int] = None
+    exclude_appointment_id: Optional[int] = None,
+    appointments: Optional[List[Appointment]] = None
 ) -> bool:
     """Check if a time slot is available.
 
     `exclude_appointment_id` skips one appointment in the overlap test, so an
     appointment being edited does not collide with the slot it already holds.
+
+    `appointments` lets a caller that already holds the day's bookings reuse them.
+    Scanning a day slot by slot without it re-fetched the same rows once per slot.
     """
-    appointments = get_appointments_for_date(date, business_id=business_id)
+    if appointments is None:
+        appointments = get_appointments_for_date(date, business_id=business_id)
 
     # Parse requested time
     requested_start = datetime.strptime(f"{date} {time}", "%Y-%m-%d %H:%M")
@@ -435,6 +440,11 @@ def get_available_slots(
         start_time = datetime.strptime(start_str, "%I:%M %p")
         end_time = datetime.strptime(end_str, "%I:%M %p")
 
+        # One fetch for the whole day. Every slot is tested against the same
+        # bookings, and this runs on the voice path where each extra round trip
+        # is dead air for the caller.
+        day_appointments = get_appointments_for_date(date, business_id=business_id)
+
         # Generate slots every 30 minutes
         current = start_time
         while current + timedelta(minutes=service_duration) <= end_time:
@@ -445,6 +455,7 @@ def get_available_slots(
                 service_duration,
                 business_id=business_id,
                 exclude_appointment_id=exclude_appointment_id,
+                appointments=day_appointments,
             ):
                 available_slots.append(time_str)
             current += timedelta(minutes=30)
