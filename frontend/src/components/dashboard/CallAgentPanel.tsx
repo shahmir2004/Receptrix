@@ -3,7 +3,15 @@ import { Headset, Loader2, Mic, PhoneOff, Volume2 } from 'lucide-react';
 import { useVapiWebCall } from '@/hooks/use-vapi-web-call';
 import { DEMO_BUSINESS_ID } from '@/lib/demo';
 import { useDashboardRefresh } from '@/lib/dashboard-refresh';
+import { Panel } from '@/components/ui/panel';
+import { PulseDot } from '@/components/ui/pulse-dot';
+import { cn } from '@/lib/utils';
 
+/**
+ * Built for the dark landing page originally, so every colour was a literal
+ * white/N — which rendered white-on-white and invisible once this moved into the
+ * themed dashboard. Uses theme tokens now, like every other dashboard panel.
+ */
 export function CallAgentPanel() {
   const { refreshDashboard } = useDashboardRefresh();
   const refreshTimerRef = useRef<number | null>(null);
@@ -33,77 +41,81 @@ export function CallAgentPanel() {
   const isLive = status === 'live';
 
   return (
-    <div className="rounded-xl bg-white/[0.03] border border-white/[0.07] backdrop-blur-sm">
-      {/* Header */}
-      <div className="flex items-center gap-2.5 border-b border-white/[0.07] px-5 py-4">
-        <div className="h-4 w-1 rounded-full bg-indigo-500" />
-        <Headset className="h-4 w-4 text-indigo-400" />
-        <h3 className="text-sm font-semibold text-white">Bright Smile Dental &middot; Live Call</h3>
-        <span className="relative ml-1 flex h-2 w-2">
-          {(isLive || isConnecting) && (
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-60" />
-          )}
-          <span className={`relative inline-flex rounded-full h-2 w-2 ${isLive ? 'bg-green-400' : 'bg-white/25'}`} />
-        </span>
-        <span className="ml-auto inline-flex items-center gap-1 text-xs text-white/25 font-mono">
-          <Volume2 className="h-3.5 w-3.5" />
+    <Panel className="overflow-hidden">
+      <div className="flex items-center gap-2.5 border-b border-border2 px-5 py-4">
+        <Headset className="size-4 shrink-0 text-primary" />
+        <h2 className="text-panel-title font-bold text-ink">Bright Smile Dental · live call</h2>
+        <PulseDot
+          size={8}
+          color={isLive ? 'var(--accent)' : 'var(--ink3)'}
+          pulsing={isLive || isConnecting}
+        />
+        <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 font-mono text-[11.5px] font-medium text-ink3">
+          <Volume2 className="size-3.5" />
           {Math.round(volume * 100)}%
         </span>
       </div>
 
-      {/* Content */}
-      <div className="p-5 space-y-4">
-        <p className="text-sm text-white/50">
+      <div className="flex flex-col gap-4 p-5">
+        <p className="text-[13px] leading-[1.6] text-ink2">
           Talk to the demo receptionist right in your browser. Ask to book a cleaning, check office
-          hours, or look up an appointment you booked earlier. Bookings land in the Appointments tab.
+          hours, or look up an appointment you booked earlier. Bookings land in Appointments and on
+          the Calendar.
         </p>
 
         <div
           ref={transcriptRef}
-          className="min-h-[160px] max-h-80 overflow-y-auto rounded-lg bg-white/[0.04] border border-white/[0.05] px-4 py-3"
+          className="max-h-80 min-h-[160px] overflow-y-auto rounded-control border border-border2 bg-surface2 px-4 py-3"
         >
           {transcript.length ? (
-            <div className="space-y-2">
+            <div className="flex flex-col gap-2">
               {transcript.map((line, index) => (
-                <p key={`${line.role}-${index}`} className="text-sm text-white/70 leading-relaxed">
-                  <span className="text-white/35">{line.role === 'user' ? 'You' : 'Receptrix'}: </span>
+                <p key={`${line.role}-${index}`} className="text-[13px] leading-relaxed text-ink2">
+                  <span className="font-semibold text-ink3">
+                    {line.role === 'user' ? 'You: ' : 'Receptrix: '}
+                  </span>
                   {line.text}
                 </p>
               ))}
             </div>
           ) : (
-            <p className="text-sm text-white/40 leading-relaxed">
+            <p className="text-[13px] leading-relaxed text-ink3">
               {assistantSpeaking
-                ? 'The dental front desk is speaking now.'
+                ? 'The front desk is speaking now.'
                 : 'Start a call and the live transcript will appear here.'}
             </p>
           )}
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <button
             type="button"
             onClick={isLive ? stop : start}
             disabled={isConnecting}
-            className="inline-flex h-11 min-w-[180px] items-center justify-center gap-2 rounded-lg bg-indigo-500 px-5 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:bg-white/[0.08] disabled:text-white/35"
+            className={cn(
+              'inline-flex h-11 min-w-[180px] items-center justify-center gap-2 rounded-field px-5',
+              'text-btn text-white transition-opacity',
+              isLive ? 'bg-warn hover:opacity-90' : 'bg-primary-strong hover:opacity-90',
+              isConnecting && 'cursor-not-allowed opacity-60'
+            )}
           >
             {status === 'connecting' ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="size-4 animate-spin" />
             ) : isLive ? (
-              <PhoneOff className="h-4 w-4" />
+              <PhoneOff className="size-4" />
             ) : (
-              <Mic className="h-4 w-4" />
+              <Mic className="size-4" />
             )}
-            {status === 'connecting' ? 'Opening mic...' : isLive ? 'End Call' : 'Start Call'}
+            {status === 'connecting' ? 'Opening mic…' : isLive ? 'End call' : 'Start call'}
           </button>
 
           {message && (
-            <p className={`text-sm ${status === 'error' ? 'text-rose-300' : 'text-white/45'}`}>
+            <p className={cn('text-[13px]', status === 'error' ? 'font-medium text-warn' : 'text-ink3')}>
               {message}
             </p>
           )}
         </div>
       </div>
-    </div>
+    </Panel>
   );
 }

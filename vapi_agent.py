@@ -5,8 +5,9 @@ from __future__ import annotations
 import json
 import os
 import re
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
+from zoneinfo import ZoneInfo
 
 import database
 from models import AppointmentCreate
@@ -22,6 +23,66 @@ TOOL_NAMES = [
     "transfer_call",
     "end_call",
 ]
+
+
+def business_now(business_id: Optional[str] = None) -> datetime:
+    """Current time in the business's own timezone."""
+    tz_name = ""
+    if business_id:
+        try:
+            tz_name = getattr(get_business_config(business_id), "timezone", "") or ""
+        except Exception:
+            tz_name = ""
+    tz_name = tz_name or os.getenv("DEFAULT_BUSINESS_TIMEZONE", "").strip() or "UTC"
+    try:
+        return datetime.now(ZoneInfo(tz_name))
+    except Exception:
+        return datetime.now(timezone.utc)
+
+
+def date_context(business_id: Optional[str] = None) -> str:
+    """Tell the model what day it is.
+
+    Without this the model invents a year — a real demo call booked "Monday
+    August tenth" as 2023-08-10, which saved fine and then sat three years in
+    the past where no calendar would ever show it.
+    """
+    now = business_now(business_id)
+    return (
+        f"The current date is {now.strftime('%A, %B %d, %Y')} ({now.strftime('%Y-%m-%d')}) "
+        f"and the current local time is {now.strftime('%H:%M')}. "
+        f"Resolve every relative date the caller gives you — today, tomorrow, next Tuesday — against that date. "
+        f"Always pass dates to tools as YYYY-MM-DD in the year {now.year} unless the caller names a different year explicitly. "
+        "Never book a date in the past. "
+    )
+
+
+def business_timezone(business_id: Optional[str] = None) -> str:
+    tz_name = ""
+    if business_id:
+        try:
+            tz_name = getattr(get_business_config(business_id), "timezone", "") or ""
+        except Exception:
+            tz_name = ""
+    return tz_name or os.getenv("DEFAULT_BUSINESS_TIMEZONE", "").strip() or "UTC"
+
+
+def liquid_date_context(business_id: Optional[str] = None) -> str:
+    """Date grounding for a *persisted* assistant prompt.
+
+    An assistant is provisioned once and reused for months, so an absolute date
+    baked in here would be stale on every later call — worse than none, because
+    the model states it confidently. Vapi resolves this Liquid expression at call
+    time instead.
+    """
+    tz_name = business_timezone(business_id)
+    return (
+        'The current date is {{ "now" | date: "%A, %B %d, %Y", "' + tz_name + '" }} '
+        'and the current local time is {{ "now" | date: "%H:%M", "' + tz_name + '" }}. '
+        "Resolve every relative date the caller gives you — today, tomorrow, next Tuesday — against that date. "
+        "Always pass dates to tools as YYYY-MM-DD in that same year unless the caller names a different year explicitly. "
+        "Never book a date in the past. "
+    )
 
 
 def _server_config(server_url: str) -> dict[str, Any]:
@@ -164,9 +225,15 @@ _DEMO_DENTAL_FIRST_MESSAGE_PHONE = (
 )
 
 
+def demo_dental_system_prompt(business_id: Optional[str] = None) -> str:
+    """The dental persona, grounded in today's date at call time."""
+    return date_context(business_id) + DEMO_DENTAL_SYSTEM_PROMPT
+
+
 def dental_demo_model_override(
     tool_ids: Optional[list[str]] = None,
     base_model: Optional[dict[str, Any]] = None,
+    business_id: Optional[str] = None,
 ) -> Optional[dict[str, Any]]:
     """Build a full ``model`` override that carries the dentist system prompt.
 
@@ -181,7 +248,7 @@ def dental_demo_model_override(
     - If neither is available we return ``None`` and the caller applies the dental
       first message only.
     """
-    system_message = {"role": "system", "content": DEMO_DENTAL_SYSTEM_PROMPT}
+    system_message = {"role": "system", "content": demo_dental_system_prompt(business_id)}
     if base_model:
         model = dict(base_model)
         prior = [m for m in (base_model.get("messages") or []) if m.get("role") != "system"]
@@ -224,7 +291,7 @@ def demo_assistant_overrides(
             "demo_mode": "web" if is_web else "phone",
         },
     }
-    model = dental_demo_model_override(tool_ids, base_model)
+    model = dental_demo_model_override(tool_ids, base_model, business_id)
     if model:
         overrides["model"] = model
     return overrides
@@ -244,7 +311,8 @@ def build_assistant_payload(
     )
 
     system_prompt = (
-        "You are the AI receptionist for a US medical clinic. "
+        liquid_date_context(business_id)
+        + "You are the AI receptionist for a US medical clinic. "
         f"Your tone is {tone}. "
         "You help callers understand clinic services, business hours, and appointment availability. "
         "You schedule appointments only by using the provided tools. "
@@ -382,12 +450,52 @@ def get_hours(business_id: str) -> str:
     ])
 
 
+def resolve_service(business_id: str, service_name: str) -> Optional[Any]:
+    """Match a spoken service name to the catalog.
+
+    Callers say "cleaning", not "Routine Cleaning & Checkup". Falling through to a
+    default duration silently stored an off-catalog name with the wrong length, so
+    match exactly first, then on substring when it is unambiguous.
+    """
+    wanted = (service_name or "").strip().lower()
+    if not wanted:
+        return None
+    services = get_business_config(business_id).services
+    for service in services:
+        if service.name.lower() == wanted:
+            return service
+    partial = [s for s in services if wanted in s.name.lower() or s.name.lower() in wanted]
+    return partial[0] if len(partial) == 1 else None
+
+
+def _past_date_response(business_id: str, date: str) -> Optional[dict[str, Any]]:
+    """Refuse dates already gone, whatever the model believes the year is."""
+    try:
+        requested = datetime.strptime(date, "%Y-%m-%d").date()
+    except ValueError:
+        return {"available": False, "message": f"{date} is not a valid date. Use YYYY-MM-DD."}
+    today = business_now(business_id).date()
+    if requested < today:
+        return {
+            "available": False,
+            "message": (
+                f"{date} is in the past. Today is {today.isoformat()}. "
+                "Confirm the correct date with the caller, including the year."
+            ),
+        }
+    return None
+
+
 def check_availability(business_id: str, args: dict[str, Any]) -> dict[str, Any]:
     date = str(args.get("date") or args.get("appointment_date") or "").strip()
     time = normalize_time(str(args.get("time") or args.get("appointment_time") or "").strip())
     service_name = str(args.get("service_name") or "").strip()
     if not date or not time:
         return {"available": False, "message": "Please provide both date and time."}
+
+    past = _past_date_response(business_id, date)
+    if past:
+        return past
 
     duration = service_duration(business_id, service_name)
     working_hours = working_hours_for_date(business_id, date)
@@ -413,12 +521,27 @@ def book_appointment(business_id: str, args: dict[str, Any], message: dict[str, 
         return {"booked": False, "message": "Missing required details: " + ", ".join(missing)}
 
     appointment_time = normalize_time(str(args["appointment_time"]).strip())
+    appointment_date = str(args["appointment_date"]).strip()
+
+    # The model can only book what the business actually offers; storing a name
+    # that is not in the catalog also stored the wrong appointment length.
+    service = resolve_service(business_id, str(args["service_name"]).strip())
+    if service is None:
+        offered = ", ".join(s.name for s in get_business_config(business_id).services)
+        return {
+            "booked": False,
+            "message": (
+                f"'{args['service_name']}' is not one of our services. "
+                f"Ask the caller to choose one of: {offered}."
+            ),
+        }
+
     availability = check_availability(
         business_id,
         {
-            "date": args["appointment_date"],
+            "date": appointment_date,
             "time": appointment_time,
-            "service_name": args["service_name"],
+            "service_name": service.name,
         },
     )
     if not availability["available"]:
@@ -429,12 +552,12 @@ def book_appointment(business_id: str, args: dict[str, Any], message: dict[str, 
         str(args["caller_name"]).strip(),
         business_id=business_id,
     )
-    duration = service_duration(business_id, str(args["service_name"]).strip())
+    duration = service.duration
     appointment = AppointmentCreate(
         caller_name=str(args["caller_name"]).strip(),
         caller_phone=str(args["caller_phone"]).strip(),
-        service_name=str(args["service_name"]).strip(),
-        appointment_date=str(args["appointment_date"]).strip(),
+        service_name=service.name,
+        appointment_date=appointment_date,
         appointment_time=appointment_time,
         notes=str(args.get("notes") or "").strip() or None,
     )
@@ -497,10 +620,9 @@ def transfer_call(business_id: str) -> dict[str, Any]:
 
 
 def service_duration(business_id: str, service_name: str = "") -> int:
-    cfg = get_business_config(business_id)
-    for service in cfg.services:
-        if service_name and service.name.lower() == service_name.lower():
-            return service.duration
+    service = resolve_service(business_id, service_name)
+    if service is not None:
+        return service.duration
     return int(os.getenv("DEFAULT_APPOINTMENT_DURATION_MINUTES", "30"))
 
 
