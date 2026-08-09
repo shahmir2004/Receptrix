@@ -326,7 +326,7 @@ export function AppointmentModal({
             <Button
               type="submit"
               disabled={submitting || !customerName || !customerPhone || !service || !date || !time}
-              className="bg-primary-strong text-white hover:opacity-90"
+              className="grad-primary text-white shadow-btn-primary hover:opacity-90"
             >
               {submitting ? (
                 <>

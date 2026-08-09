@@ -12,7 +12,7 @@ export default function CTABanner() {
         </p>
         <Link
           to="/signup"
-          className="inline-block rounded-[13px] bg-primary-strong px-[34px] py-4 text-[16px] font-semibold text-white shadow-cta hover:opacity-90"
+          className="rx-press grad-primary inline-flex min-h-[56px] items-center rounded-button px-[34px] text-[16px] font-semibold text-white shadow-cta hover:opacity-90"
         >
           Get started
         </Link>

@@ -70,7 +70,7 @@ export function ProfileForm() {
             placeholder="you@example.com"
           />
         </div>
-        <Button type="submit" disabled={saving} className="bg-primary-strong hover:opacity-90 text-ink">
+        <Button type="submit" disabled={saving} className="grad-primary text-white shadow-btn-primary hover:opacity-90">
           {saving ? 'Saving...' : 'Save Profile'}
         </Button>
       </form>

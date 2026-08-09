@@ -79,7 +79,7 @@ export function KpiCards() {
   const stats = hasBusiness ? (fetched ?? EMPTY) : EMPTY;
 
   return (
-    <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+    <div className="rx-stagger grid grid-cols-2 gap-3.5 lg:grid-cols-4">
       {buildKpis(stats).map((kpi) => (
         <div
           key={kpi.label}

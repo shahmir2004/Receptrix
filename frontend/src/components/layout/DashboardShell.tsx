@@ -56,8 +56,9 @@ export function DashboardShell() {
 
           <div className="flex min-w-0 flex-col">
             <DashboardHeader onNewAppointment={() => actionsValue.createAppointment()} />
-            {/* pb-24 clears the fixed tab bar below lg. */}
-            <div className="px-5 pb-24 pt-5 md:px-[30px] lg:pb-11 lg:pt-[26px]">
+            {/* Clears the floating tab bar below lg — it stands 14px off the
+                bottom edge and is ~64px tall. */}
+            <div className="px-5 pb-[112px] pt-5 md:px-[30px] lg:pb-11 lg:pt-[26px]">
               <Outlet />
             </div>
           </div>

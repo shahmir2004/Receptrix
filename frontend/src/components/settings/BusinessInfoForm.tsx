@@ -234,7 +234,7 @@ export function BusinessInfoForm() {
             />
           </div>
 
-          <Button type="submit" disabled={saving} className="bg-primary-strong hover:opacity-90 text-ink">
+          <Button type="submit" disabled={saving} className="grad-primary text-white shadow-btn-primary hover:opacity-90">
             {saving
               ? 'Saving...'
               : hasBusiness

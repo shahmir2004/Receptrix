@@ -169,7 +169,7 @@ export default function CalendarView() {
               type="button"
               onClick={() => shiftMonth(-1)}
               aria-label="Previous month"
-              className="inline-flex size-[30px] items-center justify-center rounded-chip border border-border bg-surface2 text-ink hover:bg-surface"
+              className="inline-flex size-[40px] items-center justify-center rounded-chip border border-border bg-surface text-ink shadow-card hover:bg-surface2"
             >
               <ChevronLeft className="size-4" />
             </button>
@@ -180,7 +180,7 @@ export default function CalendarView() {
               type="button"
               onClick={() => shiftMonth(1)}
               aria-label="Next month"
-              className="inline-flex size-[30px] items-center justify-center rounded-chip border border-border bg-surface2 text-ink hover:bg-surface"
+              className="inline-flex size-[40px] items-center justify-center rounded-chip border border-border bg-surface text-ink shadow-card hover:bg-surface2"
             >
               <ChevronRight className="size-4" />
             </button>
@@ -242,7 +242,7 @@ export default function CalendarView() {
                     <span
                       key={appointment.id}
                       className={cn(
-                        'truncate rounded-[4px] border-l-2 px-1 py-[2px] text-[10px] font-medium',
+                        'truncate rounded-[6px] border-l-2 px-1 py-[2px] text-[10px] font-medium',
                         toneOf(appointment.status)
                       )}
                     >
@@ -281,7 +281,7 @@ export default function CalendarView() {
           <button
             type="button"
             onClick={() => createAppointment(selected)}
-            className="inline-flex h-[34px] items-center gap-1.5 rounded-field bg-primary-strong px-3.5 text-[12.5px] font-semibold text-white transition-opacity hover:opacity-90"
+            className="grad-primary inline-flex h-[40px] items-center gap-1.5 rounded-chip px-3.5 text-[12.5px] font-semibold text-white shadow-btn-primary transition-opacity hover:opacity-90"
           >
             <Plus className="size-3.5" />
             New
@@ -295,15 +295,22 @@ export default function CalendarView() {
             const slot = dayAppointments.filter(
               (appointment) => parseInt(appointment.appointment_time.split(':')[0], 10) === hour
             );
-            const label = `${hour % 12 || 12}:00 ${hour >= 12 ? 'PM' : 'AM'}`;
+            const clock = `${hour % 12 || 12}:00`;
+            const meridiem = hour >= 12 ? 'PM' : 'AM';
+            const label = `${clock} ${meridiem}`;
 
             return (
               <div
                 key={hour}
-                className="grid min-h-[62px] grid-cols-[70px_1fr] border-b border-border2 last:border-b-0 md:grid-cols-[84px_1fr]"
+                className="grid min-h-[62px] grid-cols-[62px_1fr] border-b border-border2 last:border-b-0 md:grid-cols-[72px_1fr]"
               >
-                <div className="px-3 py-2.5 text-right font-mono text-[11px] font-semibold text-ink3">
-                  {label}
+                {/* v2 stacks the meridiem under the clock instead of one
+                    inline string, which narrows the column. */}
+                <div className="flex flex-col items-end px-3 py-2.5 leading-none">
+                  <span className="font-mono text-[12px] font-semibold text-ink2">{clock}</span>
+                  <span className="mt-[3px] font-mono text-[10px] font-semibold text-ink3">
+                    {meridiem}
+                  </span>
                 </div>
                 <div className="flex flex-col gap-1 border-l border-border2 p-[5px]">
                   {slot.length === 0 ? (

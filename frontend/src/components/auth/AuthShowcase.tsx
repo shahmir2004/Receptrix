@@ -28,7 +28,7 @@ export default function AuthShowcase({ mode }: { mode: AuthMode }) {
   return (
     <div className="hidden flex-col justify-center border-l border-border2 bg-bg2 px-8 py-12 md:flex lg:px-14 lg:py-[52px]">
       <div className="max-w-[440px]">
-        <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-accent-soft px-[13px] py-1.5 text-[12px] font-semibold text-accent-deep">
+        <div className="mb-6 inline-flex items-center gap-2 rounded-pill bg-accent-soft px-[13px] py-1.5 text-[12px] font-semibold text-accent-deep shadow-hair">
           <PulseDot size={7} />
           {copy.badge}
         </div>
@@ -38,9 +38,9 @@ export default function AuthShowcase({ mode }: { mode: AuthMode }) {
         </h2>
         <p className="mb-8 text-[15.5px] leading-[1.65] text-ink2">{copy.body}</p>
 
-        <div className="mb-4 rounded-panel border border-border bg-surface p-[18px] shadow-card">
+        <div className="animate-pop mb-4 rounded-feature border border-border bg-surface p-[18px] shadow-panel">
           <div className="flex items-center gap-3 border-b border-border2 pb-3.5">
-            <div className="flex size-9 items-center justify-center rounded-field bg-accent-soft text-accent-deep">
+            <div className="flex size-9 items-center justify-center rounded-chip bg-accent-soft text-accent-deep">
               <Phone className="size-[15px]" />
             </div>
             <div className="min-w-0 flex-1">
@@ -55,10 +55,10 @@ export default function AuthShowcase({ mode }: { mode: AuthMode }) {
           </div>
 
           <div className="flex flex-col gap-2 pt-3.5">
-            <div className="max-w-[86%] self-start rounded-[12px_12px_12px_4px] border border-border2 bg-surface2 px-3 py-2.5 text-[12.5px] font-medium leading-[1.45] text-ink2">
+            <div className="max-w-[86%] self-start rounded-[18px_18px_18px_6px] border border-border2 bg-surface2 px-3 py-2.5 text-[12.5px] font-medium leading-[1.45] text-ink2">
               &ldquo;Are you open tomorrow? I need a cleaning.&rdquo;
             </div>
-            <div className="max-w-[86%] self-end rounded-[12px_12px_4px_12px] bg-accent-soft px-3 py-2.5 text-[12.5px] font-medium leading-[1.45] text-accent-deep">
+            <div className="max-w-[86%] self-end rounded-[18px_18px_6px_18px] bg-accent-soft px-3 py-2.5 text-[12.5px] font-medium leading-[1.45] text-accent-deep">
               &ldquo;We are — 9 AM or 2 PM works. Shall I hold the 9?&rdquo;
             </div>
           </div>
@@ -66,7 +66,7 @@ export default function AuthShowcase({ mode }: { mode: AuthMode }) {
 
         <div className="grid grid-cols-3 gap-3">
           {PROOF_STATS.map((stat) => (
-            <div key={stat.label} className="rounded-[13px] border border-border bg-surface p-[15px]">
+            <div key={stat.label} className="rounded-card border border-border bg-surface p-[15px] shadow-card">
               <div className="text-[22px] font-bold tracking-[-0.02em] text-ink">{stat.value}</div>
               <div className="mt-[3px] text-[11px] font-medium leading-[1.35] text-ink3">
                 {stat.label}

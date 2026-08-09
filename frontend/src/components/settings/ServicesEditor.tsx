@@ -263,7 +263,7 @@ export function ServicesEditor() {
               type="button"
               disabled={saving}
               onClick={handleSave}
-              className="bg-primary-strong hover:opacity-90 text-ink"
+              className="grad-primary text-white shadow-btn-primary hover:opacity-90"
             >
               {saving ? 'Saving...' : 'Save Services'}
             </Button>

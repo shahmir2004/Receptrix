@@ -43,11 +43,11 @@ export default function Features() {
           sub="From the first ring to the booked appointment, Receptrix runs the phones so your team can stay with the customer in front of them."
         />
 
-        <div className="grid gap-4 sm:grid-cols-2 wide:grid-cols-3">
+        <div className="rx-stagger grid gap-4 sm:grid-cols-2 wide:grid-cols-3">
           {FEATURES.map((feature, index) => (
             <div
               key={feature.title}
-              className="rounded-panel border border-border bg-surface p-[26px] shadow-card transition-transform duration-200 hover:-translate-y-[3px]"
+              className="rounded-feature border border-border bg-surface p-[26px] shadow-card transition-transform duration-200 hover:-translate-y-[3px]"
             >
               <div className="mb-4 font-mono text-[12px] font-semibold text-accent">
                 {String(index + 1).padStart(2, '0')}

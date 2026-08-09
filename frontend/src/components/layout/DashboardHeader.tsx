@@ -34,7 +34,7 @@ export function DashboardHeader({ onNewAppointment }: { onNewAppointment: () => 
       </div>
 
       <div className="flex items-center gap-2.5">
-        <div className="hidden rounded-field border border-border bg-surface px-[13px] py-[9px] text-[12.5px] font-medium text-ink2 md:block">
+        <div className="hidden rounded-chip border border-border bg-surface px-[13px] py-[11px] text-[12.5px] font-medium text-ink2 shadow-card md:block">
           {today}
         </div>
         <ThemeToggle />
@@ -42,7 +42,7 @@ export function DashboardHeader({ onNewAppointment }: { onNewAppointment: () => 
           <button
             type="button"
             onClick={onNewAppointment}
-            className="inline-flex h-[42px] items-center gap-1.5 rounded-field bg-primary-strong px-[17px] text-btn text-white transition-opacity hover:opacity-90 md:h-[38px]"
+            className="grad-primary inline-flex h-[46px] items-center gap-1.5 rounded-control px-[17px] text-btn text-white shadow-btn-primary transition-opacity hover:opacity-90 md:h-[42px] md:rounded-chip"
           >
             <Plus className="size-4" />
             <span className="hidden sm:inline">New appointment</span>

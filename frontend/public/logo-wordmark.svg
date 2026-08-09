@@ -1,36 +1,40 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 316 72" role="img" aria-labelledby="receptrix-logo-title">
   <title id="receptrix-logo-title">Receptrix</title>
   <defs>
-    <linearGradient id="rx-mark" x1="5" y1="5" x2="64" y2="67" gradientUnits="userSpaceOnUse">
+    <linearGradient id="rx-mark" x1="132" y1="96" x2="392" y2="408" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#5FE3D3"/>
       <stop offset="0.5" stop-color="#12A9A0"/>
       <stop offset="1" stop-color="#1C6BD8"/>
     </linearGradient>
   </defs>
 
-  <path
-    d="M17 54V18c0-5.5 4.5-10 10-10h15c11.6 0 21 9.4 21 21s-9.4 21-21 21H29"
-    fill="none"
-    stroke="url(#rx-mark)"
-    stroke-width="8"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <path
-    d="M33 34l29 25"
-    fill="none"
-    stroke="url(#rx-mark)"
-    stroke-width="8"
-    stroke-linecap="round"
-  />
-  <path
-    d="M46 18c7.7 3.8 12.6 11.3 12.6 19.6"
-    fill="none"
-    stroke="#7FD8CF"
-    stroke-width="3.5"
-    stroke-linecap="round"
-    opacity="0.85"
-  />
+  <!-- The mark is logo-icon.svg's path data verbatim, in its own 512 user
+       space, scaled into the lockup. Do not redraw it at this size. -->
+  <g transform="translate(4 6) scale(0.17544) translate(-115 -68)">
+    <path
+      d="M150 360V156c0-31 25-56 56-56h80c66 0 120 54 120 120s-54 120-120 120h-68"
+      fill="none"
+      stroke="url(#rx-mark)"
+      stroke-width="44"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M238 260l136 118"
+      fill="none"
+      stroke="url(#rx-mark)"
+      stroke-width="44"
+      stroke-linecap="round"
+    />
+    <path
+      d="M292 142c44 22 72 64 72 112"
+      fill="none"
+      stroke="url(#rx-mark)"
+      stroke-width="18"
+      stroke-linecap="round"
+      opacity="0.85"
+    />
+  </g>
 
   <text
     x="86"

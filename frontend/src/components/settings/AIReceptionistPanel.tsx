@@ -218,7 +218,7 @@ export function AIReceptionistPanel() {
           <p className="text-2xl font-bold text-ink">{formatPlanPrice(subscription?.plan)}</p>
           <p className="mt-1 text-sm text-ink3">{subscription?.plan?.name || 'Clinic plan'}</p>
           {!billingActive && (
-            <Button onClick={startCheckout} disabled={billing} className="mt-4 w-full bg-primary-strong text-ink hover:opacity-90">
+            <Button onClick={startCheckout} disabled={billing} className="mt-4 w-full grad-primary text-white shadow-btn-primary hover:opacity-90">
               {billing ? 'Opening...' : 'Activate Billing'}
             </Button>
           )}
@@ -241,7 +241,7 @@ export function AIReceptionistPanel() {
               </div>
             </div>
             <div className="flex items-end">
-              <Button onClick={provisionNumber} disabled={provisioning || !billingActive} className="w-full bg-primary-strong text-ink hover:opacity-90 md:w-auto">
+              <Button onClick={provisionNumber} disabled={provisioning || !billingActive} className="w-full grad-primary text-white shadow-btn-primary hover:opacity-90 md:w-auto">
                 {provisioning ? 'Assigning...' : voice?.phone_number ? 'Update' : 'Assign'}
               </Button>
             </div>
@@ -280,7 +280,7 @@ export function AIReceptionistPanel() {
             <Textarea id="emergency" value={settings.emergency_escalation_text} onChange={(e) => updateSetting('emergency_escalation_text', e.target.value)} rows={2} />
           </div>
         </div>
-        <Button type="submit" disabled={saving} className="mt-5 bg-primary-strong text-ink hover:opacity-90">
+        <Button type="submit" disabled={saving} className="mt-5 grad-primary text-white shadow-btn-primary hover:opacity-90">
           <Save className="mr-2 h-4 w-4" />
           {saving ? 'Saving...' : 'Save AI Settings'}
         </Button>
@@ -293,7 +293,7 @@ export function AIReceptionistPanel() {
         </div>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto]">
           <Input value={testPhone} onChange={(e) => setTestPhone(e.target.value)} placeholder="+14155551212" />
-          <Button onClick={startTestCall} disabled={testCalling || !voice?.phone_number || !billingActive} className="bg-primary-strong text-ink hover:opacity-90">
+          <Button onClick={startTestCall} disabled={testCalling || !voice?.phone_number || !billingActive} className="grad-primary text-white shadow-btn-primary hover:opacity-90">
             {testCalling ? 'Calling...' : 'Start Test Call'}
           </Button>
         </div>

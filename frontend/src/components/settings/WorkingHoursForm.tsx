@@ -2,6 +2,7 @@ import { useState, useEffect, type FormEvent } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { GroupedList } from '@/components/ui/panel';
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/lib/toast-context';
 import { authedRequest } from '@/lib/api';
@@ -122,17 +123,21 @@ export function WorkingHoursForm() {
         <p className="text-ink3 text-sm">Loading working hours...</p>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-3">
-          {DAYS.map((day) => (
-            <div key={day} className="flex items-center gap-3">
-              <Label className="text-ink2 w-24 shrink-0">{capitalize(day)}</Label>
-              <Input
-                value={hours[day]}
-                onChange={(e) => updateDay(day, e.target.value)}
-                placeholder="e.g., 9:00 AM - 5:00 PM"
-              />
-            </div>
-          ))}
-          <Button type="submit" disabled={saving} className="mt-2 bg-primary-strong hover:opacity-90 text-ink">
+          {/* v2 groups the seven days into one inset list instead of seven
+              free-floating rows. */}
+          <GroupedList>
+            {DAYS.map((day) => (
+              <div key={day} className="flex min-h-[54px] items-center gap-3 px-4 py-2.5">
+                <Label className="w-24 shrink-0 text-ink2">{capitalize(day)}</Label>
+                <Input
+                  value={hours[day]}
+                  onChange={(e) => updateDay(day, e.target.value)}
+                  placeholder="e.g., 9:00 AM - 5:00 PM"
+                />
+              </div>
+            ))}
+          </GroupedList>
+          <Button type="submit" disabled={saving} className="mt-2 grad-primary text-white shadow-btn-primary hover:opacity-90">
             {saving ? 'Saving...' : 'Save Working Hours'}
           </Button>
         </form>

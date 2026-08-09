@@ -2,8 +2,8 @@ import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * Form field primitives for the dental theme. Inputs are 48px tall on mobile
- * (44px minimum tap target) and settle to the 13.5px desktop spec at md.
+ * Form field primitives for the dental theme. v2 raises inputs to 54px on
+ * mobile; they settle to 46px and the 13.5px desktop spec at md.
  */
 
 export function Field({ children, className }: { children: ReactNode; className?: string }) {
@@ -35,7 +35,7 @@ export function TextInput({ className, ...props }: ComponentProps<'input'>) {
     <input
       className={cn(
         controlClasses,
-        'px-[13px] py-[13px] text-[14px] font-medium md:py-3 md:text-field',
+        'min-h-[54px] px-[15px] py-[13px] text-[14px] font-medium md:min-h-[46px] md:py-3 md:text-field',
         className
       )}
       {...props}
@@ -48,7 +48,7 @@ export function SelectInput({ className, children, ...props }: ComponentProps<'s
     <select
       className={cn(
         controlClasses,
-        'cursor-pointer px-[11px] py-[13px] text-[14px] font-medium md:py-3 md:text-field',
+        'min-h-[54px] cursor-pointer px-[13px] py-[13px] text-[14px] font-medium md:min-h-[46px] md:py-3 md:text-field',
         className
       )}
       {...props}

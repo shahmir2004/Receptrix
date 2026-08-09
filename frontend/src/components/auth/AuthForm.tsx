@@ -157,8 +157,8 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
   if (sent) {
     return (
       <div>
-        <div className="mb-5 rounded-panel border border-accent bg-accent-soft p-[26px] text-center">
-          <div className="mx-auto mb-3.5 flex size-12 items-center justify-center rounded-[13px] bg-surface text-accent-deep">
+        <div className="mb-5 grad-featured animate-pop rounded-feature border border-accent p-[26px] text-center shadow-card">
+          <div className="mx-auto mb-3.5 flex size-12 items-center justify-center rounded-chip bg-surface text-accent-deep shadow-card">
             <Mail className="size-[22px]" />
           </div>
           <p className="mb-2 text-[17px] font-bold text-ink">Check your inbox</p>
@@ -171,7 +171,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
         <button
           type="button"
           onClick={() => navigate('/signin')}
-          className="w-full rounded-button bg-primary-strong py-3.5 text-[14.5px] font-semibold text-white shadow-cta transition-opacity hover:opacity-90"
+          className="rx-press grad-primary flex min-h-[56px] w-full items-center justify-center rounded-button text-[14.5px] font-semibold text-white shadow-cta transition-opacity hover:opacity-90"
         >
           Go to sign in
         </button>
@@ -186,7 +186,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
       <div
         role="tablist"
         aria-label="Authentication"
-        className="mb-[30px] flex gap-1 rounded-control border border-border2 bg-surface2 p-1"
+        className="mb-[30px] flex gap-1 rounded-panel border border-border2 bg-surface2 p-1"
       >
         {(['signin', 'signup'] as const).map((tab) => {
           const active = mode === tab;
@@ -199,7 +199,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
               onClick={() => navigate(tab === 'signin' ? '/signin' : '/signup')}
               className={cn(
                 // 44px minimum tap target on mobile; the 10px desktop padding at md.
-                'flex-1 rounded-chip px-2.5 py-[14px] text-[13px] font-semibold transition-colors md:py-2.5',
+                'flex-1 rounded-control px-2.5 py-[14px] text-[13px] font-semibold transition-colors md:py-2.5',
                 active
                   ? 'bg-surface text-ink shadow-[0_2px_8px_-4px_rgba(12,37,52,.3)]'
                   : 'text-ink3 hover:text-ink2'
@@ -221,7 +221,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
       </p>
 
       {notVerified && (
-        <div className="mb-5 flex flex-col gap-3 rounded-[13px] border border-warn-border bg-warn-soft p-4">
+        <div className="mb-5 flex flex-col gap-3 rounded-card border border-warn-border bg-warn-soft p-4 shadow-card">
           <p className="text-[13px] font-medium leading-[1.55] text-warn">
             Email not verified. Please check your inbox and click the confirmation link before
             signing in.
@@ -326,7 +326,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
           type="submit"
           disabled={loading}
           className={cn(
-            'mt-1 w-full rounded-button bg-primary-strong py-3.5 text-[14.5px] font-semibold text-white shadow-cta',
+            'grad-primary mt-1 flex min-h-[56px] w-full items-center justify-center rounded-button text-[14.5px] font-semibold text-white shadow-cta',
             loading ? 'cursor-default opacity-50' : 'transition-opacity hover:opacity-90'
           )}
         >

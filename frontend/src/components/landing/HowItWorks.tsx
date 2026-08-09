@@ -21,11 +21,11 @@ export default function HowItWorks() {
       <div className="mx-auto max-w-[1180px] px-5 py-16 md:px-8 wide:py-24">
         <SectionHeading className="mb-14" eyebrow="Quick setup" title="Live in under 20 minutes" />
 
-        <div className="grid gap-4 wide:grid-cols-3">
+        <div className="rx-stagger grid gap-4 wide:grid-cols-3">
           {STEPS.map((step, index) => (
             <div
               key={step.title}
-              className="rounded-panel border border-border bg-surface p-[26px] wide:p-[34px]"
+              className="rounded-feature border border-border bg-surface p-[26px] shadow-card wide:p-[34px]"
             >
               <div className="mb-[18px] text-[56px] font-extrabold leading-[0.9] text-accent-soft">
                 {String(index + 1).padStart(2, '0')}

@@ -28,7 +28,7 @@ function Stat({ target, suffix, label }: (typeof STATS)[number]) {
 export default function StatsBar() {
   return (
     <section className="border-b border-border2 bg-bg2">
-      <div className="mx-auto grid max-w-[1000px] grid-cols-2 gap-6 px-5 py-11 md:px-8 wide:grid-cols-4">
+      <div className="rx-stagger mx-auto grid max-w-[1000px] grid-cols-2 gap-6 px-5 py-11 md:px-8 wide:grid-cols-4">
         {STATS.map((stat) => (
           <Stat key={stat.label} {...stat} />
         ))}

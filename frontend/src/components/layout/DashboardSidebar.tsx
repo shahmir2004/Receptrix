@@ -81,9 +81,10 @@ export function DashboardSidebar({ className }: { className?: string }) {
                     end={item.end}
                     className={({ isActive }) =>
                       cn(
-                        'mb-0.5 flex items-center gap-2.5 rounded-field px-[11px] py-[9px] text-nav transition-colors',
+                        'mb-0.5 flex min-h-[42px] items-center gap-2.5 rounded-control px-[11px] py-[9px] text-nav',
+                        'transition-[background-color,color] duration-[250ms] ease-[cubic-bezier(.4,0,.2,1)]',
                         isActive
-                          ? 'bg-primary-soft text-primary'
+                          ? 'bg-primary-soft text-primary shadow-hair'
                           : 'text-ink2 hover:bg-surface2 hover:text-ink'
                       )
                     }
@@ -104,7 +105,7 @@ export function DashboardSidebar({ className }: { className?: string }) {
 
       <div
         className={cn(
-          'rounded-[13px] border border-border2 p-3.5',
+          'rounded-card border border-border2 p-3.5 shadow-card',
           phone ? 'bg-accent-soft' : 'bg-surface2'
         )}
       >
@@ -128,7 +129,7 @@ export function DashboardSidebar({ className }: { className?: string }) {
       </div>
 
       <div className="mt-3.5 flex items-center gap-2.5 p-2">
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-chip bg-primary-soft text-[12px] font-bold text-primary">
+        <div className="grad-primary flex size-9 shrink-0 items-center justify-center rounded-chip text-[12px] font-bold text-white shadow-btn-primary">
           {initialsOf(currentUser?.full_name)}
         </div>
         <div className="min-w-0 flex-1">

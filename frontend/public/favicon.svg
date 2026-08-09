@@ -1,19 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
   <defs>
-    <linearGradient id="fv-stroke" x1="10" y1="7" x2="40" y2="42" gradientUnits="userSpaceOnUse">
+    <linearGradient id="fv-stroke" x1="132" y1="96" x2="392" y2="408" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#5FE3D3"/>
       <stop offset="0.5" stop-color="#12A9A0"/>
       <stop offset="1" stop-color="#1C6BD8"/>
     </linearGradient>
   </defs>
 
-  <rect width="48" height="48" rx="9" fill="#FFFFFF"/>
-  <circle cx="34" cy="14" r="8" fill="#12A9A0" opacity="0.10"/>
-  <circle cx="18" cy="35" r="11" fill="#1C6BD8" opacity="0.10"/>
+  <!-- The plate stays here: at 16px a bare gradient stroke loses its teal end
+       against a light tab. Everything else matches logo-icon.svg. -->
+  <rect width="48" height="48" rx="13" fill="#FFFFFF"/>
 
-  <path d="M14 34V15.5c0-2.8 2.2-5 5-5h7c6.1 0 11 4.9 11 11s-4.9 11-11 11h-6" fill="none" stroke="url(#fv-stroke)" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M22 25l12.5 10.8" fill="none" stroke="url(#fv-stroke)" stroke-width="4.6" stroke-linecap="round"/>
-  <path d="M27 14.5c4 1.9 6.4 5.8 6.4 10" fill="none" stroke="#7FD8CF" stroke-width="1.8" stroke-linecap="round" opacity="0.9"/>
+  <!-- logo-icon.svg's path data verbatim, in its own 512 user space. -->
+  <g transform="translate(7 7) scale(0.09942) translate(-115 -68)">
+    <path d="M150 360V156c0-31 25-56 56-56h80c66 0 120 54 120 120s-54 120-120 120h-68" fill="none" stroke="url(#fv-stroke)" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M238 260l136 118" fill="none" stroke="url(#fv-stroke)" stroke-width="44" stroke-linecap="round"/>
+    <path d="M292 142c44 22 72 64 72 112" fill="none" stroke="url(#fv-stroke)" stroke-width="18" stroke-linecap="round" opacity="0.85"/>
+  </g>
 
-  <rect x="0.5" y="0.5" width="47" height="47" rx="8.5" fill="none" stroke="#0C2534" stroke-opacity="0.1"/>
+  <rect x="0.5" y="0.5" width="47" height="47" rx="12.5" fill="none" stroke="#0C2534" stroke-opacity="0.1"/>
 </svg>

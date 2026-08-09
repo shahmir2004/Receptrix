@@ -127,7 +127,7 @@ export default function AppointmentsView() {
         <button
           type="button"
           onClick={() => createAppointment()}
-          className="inline-flex h-[34px] items-center gap-1.5 rounded-chip bg-primary-strong px-3.5 text-[12.5px] font-semibold text-white transition-opacity hover:opacity-90"
+          className="grad-primary inline-flex h-[40px] items-center gap-1.5 rounded-chip px-3.5 text-[12.5px] font-semibold text-white shadow-btn-primary transition-opacity hover:opacity-90"
         >
           <Plus className="size-3.5" />
           New

@@ -7,7 +7,7 @@ interface ToggleSwitchProps {
   disabled?: boolean;
 }
 
-/** 44×26 track on mobile for the tap-target minimum, 40×23 from md as designed. */
+/** v2 track: 48×29 with a 23px knob, one size at every width. */
 export function ToggleSwitch({ checked, onChange, label, disabled }: ToggleSwitchProps) {
   return (
     <button
@@ -18,13 +18,14 @@ export function ToggleSwitch({ checked, onChange, label, disabled }: ToggleSwitc
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        'flex h-[26px] w-11 shrink-0 items-center rounded-full p-[3px] transition-colors duration-[180ms] md:h-[23px] md:w-10',
+        'flex h-[29px] w-12 shrink-0 items-center rounded-full p-[3px]',
+        'transition-colors duration-[280ms] ease-[cubic-bezier(.4,0,.2,1)]',
         checked ? 'bg-accent' : 'bg-border',
         checked ? 'justify-end' : 'justify-start',
         disabled ? 'cursor-not-allowed opacity-55' : 'cursor-pointer'
       )}
     >
-      <span className="block size-5 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,.3)] md:size-[17px]" />
+      <span className="block size-[23px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,.3)]" />
     </button>
   );
 }

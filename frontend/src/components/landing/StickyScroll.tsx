@@ -117,7 +117,7 @@ export default function StickyScroll() {
           {CALL_TYPES.map((card) => (
             <div
               key={card.title}
-              className="overflow-hidden rounded-panel border border-border bg-surface shadow-card transition-transform duration-200 hover:-translate-y-[3px]"
+              className="overflow-hidden rounded-card border border-border bg-surface shadow-card transition-transform duration-200 hover:-translate-y-[3px]"
             >
               <StripePlaceholder
                 label={card.img}
@@ -136,7 +136,7 @@ export default function StickyScroll() {
           {CORE_FEATURES.map((card) => (
             <div
               key={card.title}
-              className="rounded-panel border border-accent bg-surface p-[22px] shadow-accent-card"
+              className="grad-featured rounded-card border border-accent p-[22px] shadow-accent-card"
             >
               <span className="mb-3 inline-block rounded-pill bg-accent px-[9px] py-1 text-pill text-on-accent">
                 {card.badge}
@@ -152,7 +152,7 @@ export default function StickyScroll() {
           {OUTCOMES.map((card) => (
             <div
               key={card.title}
-              className="overflow-hidden rounded-panel border border-border bg-surface shadow-card transition-transform duration-200 hover:-translate-y-[3px]"
+              className="overflow-hidden rounded-card border border-border bg-surface shadow-card transition-transform duration-200 hover:-translate-y-[3px]"
             >
               <StripePlaceholder size="sm" className="h-[104px]">
                 <div className="absolute inset-0 flex items-center justify-center">

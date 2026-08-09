@@ -100,7 +100,7 @@ export function RecentCalls() {
                 className="flex items-center gap-3 rounded-control px-3 py-[11px] transition-colors hover:bg-surface2"
               >
                 <div
-                  className={`flex size-[30px] shrink-0 items-center justify-center rounded-chip ${outcome.tone}`}
+                  className={`flex size-[34px] shrink-0 items-center justify-center rounded-chip ${outcome.tone}`}
                 >
                   <Icon className="size-[14px]" />
                 </div>

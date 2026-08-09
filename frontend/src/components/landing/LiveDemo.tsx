@@ -69,9 +69,9 @@ export default function LiveDemo() {
         />
 
         <div className="mx-auto max-w-[460px]">
-          <div className="rounded-hero border border-border bg-surface p-[22px] shadow-card">
+          <div className="animate-pop rounded-hero border border-border bg-surface p-[22px] shadow-panel">
             <div className="flex items-center gap-3 border-b border-border2 pb-[18px]">
-              <div className="flex size-10 items-center justify-center rounded-control bg-accent-soft">
+              <div className="flex size-11 items-center justify-center rounded-chip bg-accent-soft">
                 <PulseDot size={10} color={statusColor} pulsing={isLive || isBusy} />
               </div>
               <div className="min-w-0 flex-1">
@@ -117,10 +117,12 @@ export default function LiveDemo() {
                     <div
                       key={`${line.role}-${index}`}
                       className={cn(
-                        'max-w-[84%] border border-border2 px-[13px] py-[9px] text-[13px] font-medium leading-[1.45]',
+                        // v2 bubbles: 18px with a 6px tail corner, each popping
+                        // in on its own rather than the list sliding as one.
+                        'animate-pop max-w-[84%] border border-border2 px-[13px] py-[9px] text-[13px] font-medium leading-[1.45] [animation-duration:400ms]',
                         fromReceptrix
-                          ? 'self-end rounded-[13px_13px_4px_13px] bg-accent-soft text-accent-deep'
-                          : 'self-start rounded-[13px_13px_13px_4px] bg-surface2 text-ink2'
+                          ? 'self-end rounded-[18px_18px_6px_18px] bg-accent-soft text-accent-deep'
+                          : 'self-start rounded-[18px_18px_18px_6px] bg-surface2 text-ink2'
                       )}
                     >
                       {line.text}
@@ -137,8 +139,8 @@ export default function LiveDemo() {
               onClick={isLive ? stop : handleStart}
               disabled={isBusy}
               className={cn(
-                'inline-flex h-[54px] min-w-[220px] items-center justify-center gap-2 rounded-card',
-                'bg-primary-strong px-7 text-[15px] font-semibold text-white shadow-cta',
+                'inline-flex h-[56px] min-w-[220px] items-center justify-center gap-2 rounded-button',
+                'grad-primary px-7 text-[15px] font-semibold text-white shadow-cta',
                 isBusy ? 'cursor-default opacity-60' : 'hover:opacity-90'
               )}
             >
