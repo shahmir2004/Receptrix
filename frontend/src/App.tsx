@@ -3,6 +3,7 @@ import { useAuth } from './lib/auth-context';
 import { DEMO_BUSINESS_ID } from './lib/demo';
 import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
+import ContactPage from './pages/ContactPage';
 import { DashboardShell } from './components/layout/DashboardShell';
 import OverviewView from './pages/dashboard/OverviewView';
 import CalendarView from './pages/dashboard/CalendarView';
@@ -54,6 +55,7 @@ export default function App() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/signin" element={<AuthPage />} />
       <Route path="/signup" element={<AuthPage />} />
+      <Route path="/contact" element={<ContactPage />} />
 
       <Route
         element={

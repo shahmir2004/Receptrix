@@ -43,8 +43,8 @@ export default function LandingNav() {
           </Link>
           {/* ink-on-surface rather than the brand blue, so it stays legible in both themes. */}
           <Link
-            to="/signup"
-            className="hidden rounded-chip bg-ink px-[18px] py-2.5 text-[14px] font-semibold text-surface hover:opacity-90 wide:block"
+            to="/contact"
+            className="rx-press hidden rounded-chip bg-ink px-[18px] py-2.5 text-[14px] font-semibold text-surface hover:opacity-90 wide:block"
           >
             Book a demo
           </Link>
@@ -80,8 +80,9 @@ export default function LandingNav() {
               Sign in
             </Link>
             <Link
-              to="/signup"
-              className="mt-2 rounded-chip bg-ink px-4 py-3.5 text-center text-[15px] font-semibold text-surface"
+              to="/contact"
+              onClick={() => setOpen(false)}
+              className="rx-press mt-2 rounded-chip bg-ink px-4 py-3.5 text-center text-[15px] font-semibold text-surface"
             >
               Book a demo
             </Link>

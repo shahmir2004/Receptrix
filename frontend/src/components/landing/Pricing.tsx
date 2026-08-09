@@ -1,13 +1,17 @@
 import { Link } from 'react-router-dom';
-import { Check } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
+import { SALES_PHONE_DISPLAY, SALES_PHONE_HREF } from '@/lib/contact';
 import { cn } from '@/lib/utils';
 import { SectionHeading } from './SectionHeading';
 
-/** Prices mirror the Lemon Squeezy variants configured in billing.py. */
+/**
+ * Plans still map to the Lemon Squeezy variants configured in billing.py — the
+ * figures are just no longer on the page. Pricing is quoted on the booking
+ * call, so every card routes to /contact instead of straight to signup.
+ */
 const PLANS = [
   {
     name: 'Medical Clinic',
-    price: '$299.99',
     blurb: 'For clinics launching a front desk with live scheduling.',
     featured: false,
     features: [
@@ -20,7 +24,6 @@ const PLANS = [
   },
   {
     name: 'Dental Clinic',
-    price: '$399.99',
     blurb: 'For dental offices booking cleanings, exams, and consults.',
     featured: true,
     features: [
@@ -33,7 +36,6 @@ const PLANS = [
   },
   {
     name: 'General Business',
-    price: '$199.99',
     blurb: 'For salons, clinics, and local service teams handling live calls.',
     featured: false,
     features: [
@@ -58,52 +60,57 @@ export default function Pricing() {
               One flat monthly price. <span className="text-ink3">No per-minute surprises.</span>
             </>
           }
-          sub="Every plan includes one US number and 500 voice minutes a month."
+          sub="Every plan includes one US number and 500 voice minutes a month. Book a call and we'll quote your practice in ten minutes."
         />
 
-        <div className="grid items-start gap-5 wide:grid-cols-3">
+        <div className="rx-stagger grid items-start gap-5 wide:grid-cols-3">
           {PLANS.map((plan) => (
             <div
               key={plan.name}
               className={cn(
-                'relative rounded-[20px] bg-surface p-8',
+                'relative rounded-feature p-8',
                 plan.featured
-                  ? 'border-2 border-accent shadow-accent-card'
-                  : 'border border-border'
+                  ? 'grad-featured border-2 border-accent shadow-accent-card'
+                  : 'bg-surface shadow-card'
               )}
             >
               {plan.featured && (
-                <div className="absolute -top-[13px] left-1/2 -translate-x-1/2 rounded-full bg-accent px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-on-accent">
+                <div className="absolute -top-[13px] left-1/2 -translate-x-1/2 rounded-pill bg-accent px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-on-accent">
                   Most popular
                 </div>
               )}
 
               <div
                 className={cn(
-                  'mb-1.5 text-[15px] font-bold',
+                  'mb-2.5 text-[15px] font-bold',
                   plan.featured ? 'text-accent-deep' : 'text-ink'
                 )}
               >
                 {plan.name}
               </div>
-              <div className="mb-1.5 flex items-baseline gap-[5px]">
-                <span className="text-[40px] font-bold tracking-[-0.02em] text-ink">
-                  {plan.price}
-                </span>
-                <span className="text-[14px] font-medium text-ink3">/mo</span>
+
+              {/* The figure lives on the call, not the page. */}
+              <div className="mb-1 text-[34px] font-bold leading-none tracking-[-0.025em] text-ink">
+                Let's talk
               </div>
+              <div className="mb-3.5 text-[12.5px] font-medium text-ink3">
+                Flat monthly rate · no per-minute billing
+              </div>
+
               <p className="mb-[22px] text-[13.5px] leading-[1.5] text-ink2">{plan.blurb}</p>
 
               <Link
-                to="/signup"
+                to="/contact"
+                state={{ plan: plan.name }}
                 className={cn(
-                  'mb-[22px] block rounded-control py-[13px] text-center text-[14px] font-semibold',
+                  'rx-press mb-[22px] flex items-center justify-center gap-2 rounded-button py-[15px] text-center text-[14.5px] font-semibold transition-opacity hover:opacity-90',
                   plan.featured
-                    ? 'bg-primary-strong text-white shadow-btn-primary hover:opacity-90'
-                    : 'border border-border bg-surface2 text-ink hover:bg-surface'
+                    ? 'grad-primary text-white shadow-btn-primary'
+                    : 'border border-border bg-surface2 text-ink'
                 )}
               >
-                Get started
+                Book now
+                <ArrowRight className="size-[15px]" strokeWidth={2.5} />
               </Link>
 
               <div className="flex flex-col gap-[11px]">
@@ -120,6 +127,13 @@ export default function Pricing() {
             </div>
           ))}
         </div>
+
+        <p className="mt-8 text-center text-[13px] font-medium text-ink3">
+          Prefer to just call? Reach us on{' '}
+          <a href={SALES_PHONE_HREF} className="font-mono font-semibold text-primary hover:underline">
+            {SALES_PHONE_DISPLAY}
+          </a>
+        </p>
       </div>
     </section>
   );

@@ -1,7 +1,13 @@
 import { Link } from 'react-router-dom';
 import { LogoMark } from '@/components/ui/logo';
 
-const COLUMNS = [
+interface FooterColumn {
+  heading: string;
+  /** `internal` links route in-app; the rest are still placeholder anchors. */
+  links: { label: string; href: string; internal?: boolean }[];
+}
+
+const COLUMNS: FooterColumn[] = [
   {
     heading: 'Product',
     links: [
@@ -15,7 +21,7 @@ const COLUMNS = [
     heading: 'Company',
     links: [
       { label: 'About', href: '#' },
-      { label: 'Contact', href: '#' },
+      { label: 'Contact', href: '/contact', internal: true },
       { label: 'Blog', href: '#' },
     ],
   },
@@ -49,15 +55,25 @@ export default function LandingFooter() {
             <div key={column.heading}>
               <h4 className="mb-3.5 text-[13px] font-bold text-ink">{column.heading}</h4>
               <div className="flex flex-col gap-2.5">
-                {column.links.map((link) => (
-                  <a
-                    key={link.label}
-                    href={link.href}
-                    className="text-[13.5px] text-ink2 hover:text-ink"
-                  >
-                    {link.label}
-                  </a>
-                ))}
+                {column.links.map((link) =>
+                  link.internal ? (
+                    <Link
+                      key={link.label}
+                      to={link.href}
+                      className="text-[13.5px] text-ink2 hover:text-ink"
+                    >
+                      {link.label}
+                    </Link>
+                  ) : (
+                    <a
+                      key={link.label}
+                      href={link.href}
+                      className="text-[13.5px] text-ink2 hover:text-ink"
+                    >
+                      {link.label}
+                    </a>
+                  )
+                )}
               </div>
             </div>
           ))}
