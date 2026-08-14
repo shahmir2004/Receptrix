@@ -65,8 +65,10 @@ services:
         sync: false
       - key: LEMONSQUEEZY_WEBHOOK_SECRET
         sync: false
+      # Explicit, not sync:false. Left unset this used to fall back to test mode,
+      # so production checkouts collected a card and moved no money.
       - key: LEMONSQUEEZY_TEST_MODE
-        sync: false
+        value: "false"
       - key: LEMONSQUEEZY_SUCCESS_URL
         sync: false
       - key: LEMONSQUEEZY_CANCEL_URL

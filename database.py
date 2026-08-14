@@ -7,6 +7,7 @@ Phase D: All tenant-scoped functions accept optional business_id.
 When provided, queries are filtered/inserted with business_id.
 When None, backward-compatible single-tenant behavior (Phase C).
 """
+import re
 from datetime import datetime, timedelta
 from typing import List, Optional
 from models import (
@@ -417,6 +418,65 @@ def check_time_slot_available(
     return True
 
 
+_HOURS_SEPARATORS = ("--", "–", "—", " to ", " through ", "-")
+
+_TIME_FORMATS = ("%I:%M %p", "%I.%M %p", "%I %p", "%I%p", "%H:%M", "%H.%M", "%H")
+
+
+def parse_working_hours(working_hours: str) -> Optional[tuple]:
+    """Parse a day's opening range into (start, end) datetimes.
+
+    The office manager types this into a free-text box. The original parser split on
+    the literal " - " and accepted only "%I:%M %p", so "8:30am-5pm", "9 - 5" and
+    "09:00 - 17:00" all raised, were swallowed, and produced an empty slot list that
+    the assistant announced as "fully booked". Accepts the common spellings instead.
+    """
+    text = (working_hours or "").strip()
+    if not text or text.lower() == "closed":
+        return None
+
+    normalized = " ".join(text.split())
+    start_str = end_str = ""
+    for separator in _HOURS_SEPARATORS:
+        if separator in normalized:
+            left, _, right = normalized.partition(separator)
+            if left.strip() and right.strip():
+                start_str, end_str = left.strip(), right.strip()
+                break
+    if not start_str or not end_str:
+        return None
+
+    def _parse(value: str) -> tuple[Optional[datetime], bool]:
+        cleaned = value.strip().upper().replace(".", ":")
+        # "5PM" -> "5 PM" so the %p formats match.
+        cleaned = re.sub(r"(?<=[0-9])\s*(AM|PM)$", r" \1", cleaned)
+        cleaned = " ".join(cleaned.split())
+        has_meridiem = cleaned.endswith(("AM", "PM"))
+        for fmt in _TIME_FORMATS:
+            try:
+                return datetime.strptime(cleaned, fmt), has_meridiem
+            except ValueError:
+                continue
+        return None, has_meridiem
+
+    start_time, start_meridiem = _parse(start_str)
+    end_time, end_meridiem = _parse(end_str)
+    if start_time is None or end_time is None:
+        return None
+
+    # "9 - 5" means 9am to 5pm to every office manager alive. Only inferred when
+    # neither side stated am/pm, so an explicit overnight range is still rejected
+    # rather than silently reinterpreted.
+    if end_time <= start_time and not start_meridiem and not end_meridiem:
+        shifted = end_time + timedelta(hours=12)
+        if shifted > start_time:
+            end_time = shifted
+
+    if end_time <= start_time:
+        return None
+    return start_time, end_time
+
+
 def get_available_slots(
     date: str,
     working_hours: str,
@@ -432,13 +492,17 @@ def get_available_slots(
         return []
 
     try:
-        parts = working_hours.split(" - ")
-        start_str = parts[0].strip()
-        end_str = parts[1].strip()
-
-        # Parse times
-        start_time = datetime.strptime(start_str, "%I:%M %p")
-        end_time = datetime.strptime(end_str, "%I:%M %p")
+        parsed = parse_working_hours(working_hours)
+        if not parsed:
+            # Distinguished from "no free slots" deliberately: an unparseable range
+            # used to be swallowed and returned [], which the assistant reported to
+            # the caller as "we're fully booked".
+            logger.error(
+                "Unparseable working hours for business_id=%s date=%s: %r",
+                business_id, date, working_hours,
+            )
+            return []
+        start_time, end_time = parsed
 
         # One fetch for the whole day. Every slot is tested against the same
         # bookings, and this runs on the voice path where each extra round trip

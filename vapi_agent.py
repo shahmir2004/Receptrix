@@ -332,30 +332,153 @@ def demo_assistant_overrides(
     return overrides
 
 
+_DENTAL_TYPES = {"dental_clinic"}
+_MEDICAL_TYPES = {
+    "medical_clinic",
+    "urgent_care",
+    "specialist_practice",
+    "mental_health",
+    "other_healthcare",
+}
+
+_DEFAULT_EMERGENCY_TEXT = {
+    "dental": "If this is a life-threatening emergency, please hang up and call 911.",
+    "medical": "If this is a medical emergency, please hang up and call 911.",
+    "general": "If this is an emergency, please hang up and call 911.",
+}
+
+
+def _prompt_family(business_type: Optional[str]) -> str:
+    normalized = (business_type or "").strip().lower()
+    if normalized in _DENTAL_TYPES:
+        return "dental"
+    if normalized in _MEDICAL_TYPES:
+        return "medical"
+    return "general"
+
+
+def _system_prompt_for(family: str, tone: str, emergency_text: str) -> str:
+    """Persona text per business type.
+
+    This used to be a single hardcoded "US medical clinic" prompt for every tenant,
+    which told a salon's callers it was a clinic and refused to discuss their services.
+    """
+    if family == "dental":
+        return (
+            "You are the AI front desk receptionist for a US dental and orthodontic practice. "
+            f"Your tone is {tone}. "
+            "You help callers understand the practice's services, office hours, and appointment "
+            "availability. You book appointments only by using the provided tools. "
+            "Do not give dental, orthodontic, or medical advice, diagnose problems, or discuss "
+            "medications. Do not quote treatment costs or insurance coverage over the phone - "
+            "offer to have the office confirm those details. "
+            f"Emergency instruction: {emergency_text} "
+            "For severe pain, heavy bleeding, facial swelling, or a knocked-out tooth, advise the "
+            "caller to contact the practice directly or seek urgent care. "
+            "Never claim an appointment is booked until the book_appointment tool succeeds. "
+            "Do not ask for date of birth, insurance ID, social security number, or payment details."
+        )
+    if family == "medical":
+        return (
+            "You are the AI receptionist for a US medical clinic. "
+            f"Your tone is {tone}. "
+            "You help callers understand clinic services, business hours, and appointment availability. "
+            "You schedule appointments only by using the provided tools. "
+            "Do not diagnose, triage, recommend treatment, discuss medications, or provide medical advice. "
+            f"Emergency instruction: {emergency_text} "
+            "Never claim an appointment is booked until the book_appointment tool succeeds. "
+            "Do not ask for date of birth, diagnosis, insurance ID, social security number, or payment details."
+        )
+    return (
+        "You are the AI receptionist for a US service business. "
+        f"Your tone is {tone}. "
+        "You help callers understand the services offered, business hours, and appointment "
+        "availability. You book appointments only by using the provided tools. "
+        f"Escalation instruction: {emergency_text} "
+        "Never claim an appointment is booked until the book_appointment tool succeeds. "
+        "Do not ask for social security number or payment card details."
+    )
+
+
+def _max_call_seconds() -> int:
+    """Hard ceiling on one call.
+
+    A runaway 10-minute call is roughly $0.80 of Vapi minutes, so this is real money
+    rather than a safety net. Env-driven; per-tier ceilings land with the plan lookup.
+    """
+    try:
+        return max(60, int(os.getenv("VAPI_MAX_CALL_SECONDS", "600")))
+    except (TypeError, ValueError):
+        return 600
+
+
+def normalize_e164(value: Optional[str]) -> str:
+    """Best-effort E.164 for a US number. Vapi rejects anything else on transfers."""
+    raw = (value or "").strip()
+    if not raw:
+        return ""
+    if raw.startswith("+"):
+        digits = "".join(ch for ch in raw[1:] if ch.isdigit())
+        return f"+{digits}" if digits else ""
+    digits = "".join(ch for ch in raw if ch.isdigit())
+    if len(digits) == 10:
+        return f"+1{digits}"
+    if len(digits) == 11 and digits.startswith("1"):
+        return f"+{digits}"
+    return f"+{digits}" if digits else ""
+
+
+def resolve_transfer_number(business_id: str, settings: Optional[dict[str, Any]] = None) -> str:
+    """The number a caller asking for a human is bridged to.
+
+    ai_receptionist_settings.transfer_phone is what the dashboard writes and is the
+    intended value; businesses.phone is the legacy fallback. Before this, the settings
+    field was written by the UI and read by nothing.
+    """
+    candidate = ((settings or {}).get("transfer_phone") or "").strip()
+    if not candidate:
+        try:
+            config = get_business_config(business_id)
+            candidate = (getattr(config.contact_info, "phone", "") or "").strip()
+        except Exception:
+            candidate = ""
+    return normalize_e164(candidate)
+
+
 def build_assistant_payload(
     business_id: str,
     settings: dict[str, Any],
     server_url: str,
     tool_ids: Optional[list[str]] = None,
+    *,
+    business_type: Optional[str] = None,
+    hipaa_enabled: Optional[bool] = None,
 ) -> dict[str, Any]:
-    """Build a HIPAA-ready Vapi assistant payload for a clinic tenant."""
+    """Build the Vapi assistant payload for a tenant.
+
+    `business_type` and `hipaa_enabled` are resolved from the business record when not
+    supplied, so existing positional call sites keep working.
+    """
+    if business_type is None or hipaa_enabled is None:
+        try:
+            config = get_business_config(business_id)
+            if business_type is None:
+                business_type = getattr(config, "business_type", None)
+            if hipaa_enabled is None:
+                hipaa_enabled = bool(getattr(config, "hipaa_mode", False))
+        except Exception:
+            business_type = business_type or None
+            hipaa_enabled = bool(hipaa_enabled)
+
+    family = _prompt_family(business_type)
     greeting = settings.get("greeting") or "Thank you for calling. How may I help you today?"
     tone = settings.get("tone") or "warm, calm, and professional"
-    emergency_text = settings.get("emergency_escalation_text") or (
-        "If this is a medical emergency, please hang up and call 911."
+    emergency_text = (
+        settings.get("emergency_escalation_text") or _DEFAULT_EMERGENCY_TEXT[family]
     )
 
-    system_prompt = (
-        liquid_date_context(business_id)
-        + "You are the AI receptionist for a US medical clinic. "
-        f"Your tone is {tone}. "
-        "You help callers understand clinic services, business hours, and appointment availability. "
-        "You schedule appointments only by using the provided tools. "
-        "Do not diagnose, triage, recommend treatment, discuss medications, or provide medical advice. "
-        f"Emergency instruction: {emergency_text} "
-        "Never claim an appointment is booked until the book_appointment tool succeeds. "
-        "Do not ask for date of birth, diagnosis, insurance ID, social security number, or payment details. "
-        "Use fake patient data only during demos when the caller states this is a test."
+    system_prompt = liquid_date_context(business_id) + _system_prompt_for(
+        family, tone, emergency_text
     )
 
     model: dict[str, Any] = {
@@ -366,18 +489,41 @@ def build_assistant_payload(
     if tool_ids:
         model["toolIds"] = tool_ids
 
+    # Native transfer. This has to be an inline tool rather than a shared tool id
+    # because the destination differs per tenant. The old `transfer_call` function
+    # tool only returned a number as JSON text to the model - the call was never
+    # actually bridged, so "let me put you through" went nowhere.
+    transfer_number = resolve_transfer_number(business_id, settings)
+    if transfer_number:
+        model["tools"] = [{
+            "type": "transferCall",
+            "destinations": [{
+                "type": "number",
+                "number": transfer_number,
+                "message": "Connecting you to the front desk now.",
+                "description": (
+                    "Transfer the caller to a human at the practice when they ask for a "
+                    "person, when the request is urgent, or when you cannot help."
+                ),
+            }],
+        }]
+
+    hipaa = bool(hipaa_enabled)
     payload: dict[str, Any] = {
-        "name": f"Receptrix clinic assistant {business_id[:8]}",
+        "name": f"Receptrix assistant {business_id[:8]}",
         "firstMessage": greeting,
         "firstMessageMode": "assistant-speaks-first",
         "model": model,
         "server": _server_config(server_url),
         "serverMessages": ["tool-calls", "status-update", "end-of-call-report"],
         "clientMessages": [],
-        "maxDurationSeconds": int(os.getenv("VAPI_MAX_CALL_SECONDS", "600")),
+        "maxDurationSeconds": _max_call_seconds(),
         "endCallMessage": "Thank you for calling. Have a good day.",
         **latency_plans(),
-        "compliancePlan": {"hipaaEnabled": True},
+        # HIPAA is a paid add-on, not a default. artifactPlan below stays off for
+        # every tenant regardless: not retaining recordings or transcripts is the
+        # single biggest reduction in exposure and should never be conditional.
+        "compliancePlan": {"hipaaEnabled": hipaa},
         "artifactPlan": {
             "recordingEnabled": False,
             "loggingEnabled": False,
@@ -385,7 +531,7 @@ def build_assistant_payload(
         },
         "metadata": {
             "receptrix_business_id": business_id,
-            "hipaa_mode": "true",
+            "hipaa_mode": "true" if hipaa else "false",
         },
     }
     return payload
@@ -466,6 +612,20 @@ def dispatch_tool(name: str, args: dict[str, Any], business_id: str, message: di
     return f"Unknown tool: {name}"
 
 
+def _has_active_services(business_id: str) -> bool:
+    """Whether this tenant has a service catalogue at all.
+
+    With none, book_appointment can never succeed (resolve_service returns None and
+    the caller is asked to pick from an empty list), so availability must not be
+    offered. On a lookup error we fall through to the normal path rather than
+    degrading a working business - resolve_service still guards the actual booking.
+    """
+    try:
+        return bool(get_business_config(business_id).services)
+    except Exception:
+        return True
+
+
 def list_services(business_id: str) -> str:
     cfg = get_business_config(business_id)
     if not cfg.services:
@@ -533,10 +693,22 @@ def check_availability(business_id: str, args: dict[str, Any]) -> dict[str, Any]
     if past:
         return past
 
+    # A business with no service catalogue can never complete book_appointment, so
+    # offering slots here would have the assistant promise a time it cannot deliver
+    # on a live patient call. Take a message instead.
+    if not _has_active_services(business_id):
+        return {
+            "available": False,
+            "message": (
+                "I'm not able to check the schedule right now. Let me take your name and "
+                "number and someone from the office will call you straight back."
+            ),
+        }
+
     duration = service_duration(business_id, service_name)
     working_hours = working_hours_for_date(business_id, date)
     if not working_hours or working_hours.lower() == "closed":
-        return {"available": False, "message": f"The clinic is closed on {date}."}
+        return {"available": False, "message": f"We're closed on {date}."}
 
     available_slots = database.get_available_slots(date, working_hours, duration, business_id=business_id)
     available = time in available_slots
@@ -648,11 +820,32 @@ def lookup_caller(business_id: str, args: dict[str, Any]) -> Any:
 
 
 def transfer_call(business_id: str) -> dict[str, Any]:
-    cfg = get_business_config(business_id)
-    number = cfg.contact_info.phone
+    """Fallback for the native transferCall tool.
+
+    The assistant payload carries a real Vapi `transferCall` tool that bridges the
+    call. This function tool remains only for assistants provisioned before that
+    landed, and now reads ai_receptionist_settings.transfer_phone first - the field
+    the dashboard writes, which nothing used to read.
+    """
+    settings: dict[str, Any] = {}
+    try:
+        from supabase_client import get_supabase
+
+        result = get_supabase().table("ai_receptionist_settings").select(
+            "transfer_phone"
+        ).eq("business_id", business_id).limit(1).execute()
+        settings = result.data[0] if result.data else {}
+    except Exception:
+        settings = {}
+
+    number = resolve_transfer_number(business_id, settings)
     if not number:
         return {"can_transfer": False, "message": "No transfer phone number is configured."}
-    return {"can_transfer": True, "phone_number": number, "message": "Transfer the caller to the configured clinic line."}
+    return {
+        "can_transfer": True,
+        "phone_number": number,
+        "message": "Transfer the caller to the configured practice line.",
+    }
 
 
 def service_duration(business_id: str, service_name: str = "") -> int:

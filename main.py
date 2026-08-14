@@ -13,8 +13,9 @@ from fastapi.responses import FileResponse, Response, JSONResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
-from typing import List, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 import os
+import re
 import secrets
 import httpx
 from pathlib import Path
@@ -45,7 +46,7 @@ from database import (
 )
 from config import load_config, get_config, get_server_config
 from auth import (
-    require_auth, require_business_access, require_business_admin,
+    require_auth, require_business_access, require_business_admin, require_superuser,
     sign_up, sign_in, create_business_for_user, add_business_member,
     get_user_profile, update_user_profile, update_user_password,
     refresh_session, session_cookie_names, resend_verification_email
@@ -53,14 +54,28 @@ from auth import (
 from tenant import get_business_config
 from logging_config import configure_logging, get_logger
 from billing import (
-    create_checkout,
+    demo_bypass_allows,
     get_subscription,
     is_subscription_active,
+    persist_webhook_result,
+    plan_terms,
     pricing_plans,
-    record_lemonsqueezy_webhook,
-    verify_lemonsqueezy_signature,
+)
+from payments import (
+    ProviderNotConfigured,
+    get_provider,
+    get_provider_by_name,
+    provider_name_for,
+)
+from entitlement import (
+    billing_allows_voice,
+    evaluate_entitlement,
+    invalidate_entitlement_cache,
+    start_trial_if_unstarted,
 )
 from models import BusinessType
+from payments.manual import list_invoices as list_manual_invoices
+from usage import record_voice_usage, usage_summary
 from vapi_agent import (
     build_assistant_payload,
     demo_assistant_overrides,
@@ -208,6 +223,16 @@ class BillingCheckoutRequest(BaseModel):
 
 class VoiceProvisionRequest(BaseModel):
     area_code: str
+    # 'vapi_managed'  - Receptrix buys a new number, the practice publishes it.
+    # 'forwarding'    - the practice keeps their number and forwards it to the Vapi
+    #                   DID at their carrier. No carrier cooperation needed beyond
+    #                   the forwarding setting, so this is the default for launch.
+    # 'byo_sip'       - the number stays with their carrier and reaches Vapi over a
+    #                   SIP trunk. Provisioned by hand in the Vapi dashboard for now.
+    connection_mode: str = "vapi_managed"
+    existing_number: str = ""
+    forwarding_type: str = "unconditional"
+    carrier_name: str = ""
 
 
 class AiReceptionistSettingsRequest(BaseModel):
@@ -498,43 +523,284 @@ async def billing_checkout(
     req: BillingCheckoutRequest,
     access: Tuple[str, str] = Depends(require_business_admin),
 ):
+    return await _start_checkout(access, req, kind="subscription")
+
+
+@app.post("/billing/onboarding-checkout")
+@limiter.limit("10/minute")
+async def billing_onboarding_checkout(
+    request: Request,
+    req: BillingCheckoutRequest,
+    access: Tuple[str, str] = Depends(require_business_admin),
+):
+    """One-time onboarding/setup fee, billed separately from the subscription."""
+    return await _start_checkout(access, req, kind="onboarding_fee")
+
+
+async def _start_checkout(
+    access: Tuple[str, str],
+    req: BillingCheckoutRequest,
+    *,
+    kind: str,
+) -> dict[str, Any]:
+    """Begin payment via whichever route settles this tenant.
+
+    A hosted provider returns a checkout URL; an offline one returns invoice
+    instructions. The caller does not branch on which - the response shape is the
+    same and the UI renders whichever field is present.
+    """
     user_id, business_id = access
     try:
         email = req.email
         if not email:
             profile = get_user_profile(user_id).get("profile", {})
             email = profile.get("email", "")
-        checkout = await create_checkout(business_id, email)
-        return {"success": True, **checkout}
+
+        provider = get_provider(business_id)
+        session = (
+            await provider.start_onboarding_fee(business_id, email)
+            if kind == "onboarding_fee"
+            else await provider.start_subscription(business_id, email)
+        )
+        return {"success": True, **session.to_dict()}
+    except ProviderNotConfigured as exc:
+        logger.error("Payment provider not configured: %s", exc)
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except httpx.HTTPStatusError as exc:
-        logger.error("Lemon Squeezy checkout failed: %s", exc.response.text)
-        raise HTTPException(status_code=502, detail="Unable to create billing checkout.") from exc
+        logger.error("Checkout failed at provider: %s", _scrub_secrets(exc.response.text))
+        raise HTTPException(status_code=502, detail="Unable to start payment.") from exc
     except Exception as exc:
-        logger.exception("Billing checkout failed")
+        logger.exception("Checkout failed (%s)", kind)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/billing/overview")
+async def billing_overview(access: Tuple[str, str] = Depends(require_business_access)):
+    """Everything the billing dashboard renders, in one call."""
+    _, business_id = access
+    entitlement = evaluate_entitlement(business_id)
+    terms = plan_terms(business_id)
+    provider = get_provider(business_id)
+    return {
+        "success": True,
+        "subscription": get_subscription(business_id),
+        "entitlement": entitlement.to_public_dict(),
+        "usage": usage_summary(business_id),
+        "plan": {
+            "name": terms["name"],
+            "price_cents": terms["price_cents"],
+            "currency": terms["currency"],
+            "interval": terms["interval"],
+            "included_minutes": terms["included_minutes"],
+            "overage_cents_per_minute": terms["overage_cents_per_minute"],
+            "has_contract": terms["has_contract"],
+        },
+        "onboarding_fee": {
+            "amount_cents": max(
+                0, terms["onboarding_fee_cents"] - terms["onboarding_discount_cents"]
+            ),
+            "gross_cents": terms["onboarding_fee_cents"],
+            "discount_cents": terms["onboarding_discount_cents"],
+            "status": terms["onboarding_fee_status"],
+        },
+        "provider": {
+            "name": provider.name,
+            "supports_hosted_checkout": provider.supports_hosted_checkout,
+            "customer_portal_url": provider.customer_portal_url(business_id),
+        },
+        "invoices": list_manual_invoices(business_id) if provider.name == "manual" else [],
+    }
+
+
+# ============ Admin Billing ============
+# Superuser only. These set commercial terms and settle money, so they must never be
+# reachable by a tenant owner - a customer must not be able to price their own plan,
+# extend their own trial, or mark their own invoice paid.
+
+class AdminPlanRequest(BaseModel):
+    monthly_price_cents: Optional[int] = None
+    included_minutes: Optional[int] = None
+    overage_cents_per_minute: Optional[int] = None
+    onboarding_fee_cents: Optional[int] = None
+    onboarding_discount_cents: Optional[int] = None
+    onboarding_fee_status: Optional[str] = None
+    trial_days: Optional[int] = None
+    grace_period_days: Optional[int] = None
+    payment_provider: Optional[str] = None
+    display_name: Optional[str] = None
+    concession_note: Optional[str] = None
+    internal_notes: Optional[str] = None
+
+
+class AdminInvoiceRequest(BaseModel):
+    kind: str = "subscription"
+    amount_cents: Optional[int] = None
+    description: str = ""
+
+
+class AdminSettleRequest(BaseModel):
+    payment_method: str = "payoneer"
+    external_reference: str = ""
+    notes: str = ""
+
+
+@app.put("/admin/businesses/{business_id}/plan")
+async def admin_upsert_plan(
+    business_id: str,
+    req: AdminPlanRequest,
+    user_id: str = Depends(require_superuser),
+):
+    """Create or update a tenant's commercial terms."""
+    from supabase_client import get_supabase
+
+    updates = {k: v for k, v in req.model_dump().items() if v is not None}
+    if not updates:
+        raise HTTPException(status_code=400, detail="No fields to update.")
+
+    sb = get_supabase()
+    existing = sb.table("business_plans").select("business_id").eq(
+        "business_id", business_id
+    ).limit(1).execute()
+
+    if existing.data:
+        sb.table("business_plans").update(updates).eq("business_id", business_id).execute()
+    else:
+        # monthly_price_cents is NOT NULL, so a fresh contract needs an explicit price.
+        if "monthly_price_cents" not in updates:
+            raise HTTPException(
+                status_code=422,
+                detail="monthly_price_cents is required when creating a plan.",
+            )
+        sb.table("business_plans").insert({"business_id": business_id, **updates}).execute()
+
+    invalidate_entitlement_cache(business_id)
+    logger.info("Admin %s updated plan for %s: %s", user_id, business_id, sorted(updates))
+    return {"success": True, "plan": plan_terms(business_id)}
+
+
+@app.post("/admin/businesses/{business_id}/invoices")
+async def admin_issue_invoice(
+    business_id: str,
+    req: AdminInvoiceRequest,
+    user_id: str = Depends(require_superuser),
+):
+    """Raise an offline invoice (Payoneer, Wise, bank transfer)."""
+    from payments.manual import ManualProvider, _create_invoice
+
+    try:
+        if req.amount_cents is not None:
+            from usage import current_period_bounds
+
+            period = current_period_bounds(business_id) if req.kind == "subscription" else (None, None)
+            invoice = _create_invoice(
+                business_id,
+                req.kind,
+                req.amount_cents,
+                req.description or "Receptrix",
+                period[0].isoformat() if period[0] else None,
+                period[1].isoformat() if period[1] else None,
+            )
+        else:
+            provider = ManualProvider()
+            session = (
+                await provider.start_onboarding_fee(business_id)
+                if req.kind == "onboarding_fee"
+                else await provider.start_subscription(business_id)
+            )
+            invoice = {"id": session.extra.get("invoice_id"), "amount_cents": session.amount_cents}
+    except Exception as exc:
+        logger.exception("Unable to issue invoice for %s", business_id)
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    logger.info("Admin %s issued %s invoice for %s", user_id, req.kind, business_id)
+    return {"success": True, "invoice": invoice}
+
+
+@app.post("/admin/invoices/{invoice_id}/settle")
+async def admin_settle_invoice(
+    invoice_id: str,
+    req: AdminSettleRequest,
+    user_id: str = Depends(require_superuser),
+):
+    """Mark an offline invoice paid, which activates or extends service."""
+    from payments.manual import mark_invoice_paid
+
+    try:
+        invoice = mark_invoice_paid(
+            invoice_id,
+            settled_by=user_id,
+            payment_method=req.payment_method,
+            external_reference=req.external_reference,
+            notes=req.notes,
+        )
+    except Exception as exc:
+        logger.exception("Unable to settle invoice %s", invoice_id)
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    logger.info("Admin %s settled invoice %s via %s", user_id, invoice_id, req.payment_method)
+    return {"success": True, "invoice": invoice}
 
 
 @app.get("/billing/subscription")
 async def billing_subscription(access: Tuple[str, str] = Depends(require_business_access)):
     _, business_id = access
-    return {"success": True, "subscription": get_subscription(business_id)}
+    return {
+        "success": True,
+        "subscription": get_subscription(business_id),
+        "entitlement": evaluate_entitlement(business_id).to_public_dict(),
+    }
 
 
 @app.post("/webhooks/lemonsqueezy")
 @limiter.limit("60/minute")
 async def lemonsqueezy_webhook(request: Request):
-    raw_body = await request.body()
-    signature = request.headers.get("x-signature", "")
-    if not verify_lemonsqueezy_signature(raw_body, signature):
-        raise HTTPException(status_code=401, detail="Invalid Lemon Squeezy signature.")
+    """Kept at its original path so an existing provider-side webhook keeps working."""
+    return await _handle_payment_webhook(request, "lemonsqueezy")
 
-    payload = await request.json()
+
+@app.post("/webhooks/payments/{provider_name}")
+@limiter.limit("60/minute")
+async def payment_webhook(request: Request, provider_name: str):
+    """Generic inbound payment events. Adding a processor needs no new route."""
+    return await _handle_payment_webhook(request, provider_name)
+
+
+async def _handle_payment_webhook(request: Request, provider_name: str) -> dict[str, Any]:
+    raw_body = await request.body()
+    provider = get_provider_by_name(provider_name)
+
+    if not provider.supports_webhooks:
+        raise HTTPException(status_code=404, detail="This provider does not send webhooks.")
+
+    headers = {key.lower(): value for key, value in request.headers.items()}
+    if not provider.verify_webhook(raw_body, headers):
+        raise HTTPException(status_code=401, detail="Invalid webhook signature.")
+
     try:
-        result = record_lemonsqueezy_webhook(payload)
+        payload = await request.json()
+    except Exception:
+        # The signature was valid, so this really came from the provider. Acknowledge
+        # rather than 400 - retrying a body we cannot parse will never succeed.
+        logger.exception("%s webhook had a valid signature but an unparseable body", provider_name)
+        return {"success": False, "detail": "unparseable body"}
+
+    try:
+        parsed = provider.parse_webhook(payload, raw_body)
+        # Tag the payload so persistence records which route it arrived on without
+        # needing to know anything else about the provider.
+        payload["__provider__"] = provider.name
+        result = persist_webhook_result(parsed, payload, raw_body)
+        # Subscription state just moved; the 60s entitlement cache must not serve a
+        # stale answer to the next inbound call.
+        if result.get("business_id"):
+            invalidate_entitlement_cache(result["business_id"])
         return {"success": True, **result}
-    except Exception as exc:
-        logger.exception("Unable to process Lemon Squeezy webhook")
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception:
+        # Deliberately 200. A non-2xx makes most providers retry indefinitely and
+        # eventually disable the endpoint, which freezes every tenant's billing
+        # state. Persist-side failures are ours to fix, not theirs to retry.
+        logger.exception("Unable to process %s webhook", provider_name)
+        return {"success": False, "detail": "internal error recorded"}
 
 
 # ============ Business Settings Endpoints ============
@@ -558,6 +824,28 @@ async def get_business_settings(
     return {"success": True, "settings": row}
 
 
+_WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+
+
+def _invalid_working_hours(working_hours: Any) -> list[str]:
+    """Day names whose opening range cannot be parsed."""
+    from database import parse_working_hours
+
+    if not isinstance(working_hours, dict):
+        return ["working hours"]
+    invalid = []
+    for day in _WEEKDAYS:
+        value = working_hours.get(day)
+        if value is None:
+            continue
+        text = str(value).strip()
+        if not text or text.lower() == "closed":
+            continue
+        if parse_working_hours(text) is None:
+            invalid.append(day.capitalize())
+    return invalid
+
+
 @app.patch("/business/settings")
 async def update_business_settings(
     req: UpdateBusinessRequest,
@@ -574,6 +862,20 @@ async def update_business_settings(
     if "business_type" in updates and hasattr(updates["business_type"], "value"):
         updates["business_type"] = updates["business_type"].value
 
+    # Reject unparseable opening hours at the door. Accepted silently, they produce
+    # an empty slot list at call time, which the assistant reports to the caller as
+    # "we're fully booked" - a booking outage with no error anywhere.
+    if "working_hours" in updates:
+        invalid = _invalid_working_hours(updates["working_hours"])
+        if invalid:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "Could not read the hours for "
+                    f"{', '.join(invalid)}. Use a format like '9:00 AM - 5:00 PM' or 'Closed'."
+                ),
+            )
+
     if not updates:
         raise HTTPException(status_code=400, detail="No fields to update")
 
@@ -582,6 +884,7 @@ async def update_business_settings(
     # Invalidate config cache so voice/chat picks up changes immediately
     from tenant import invalidate_config_cache
     invalidate_config_cache(business_id)
+    invalidate_entitlement_cache(business_id)
 
     return {"success": True, "message": "Business settings updated"}
 
@@ -676,6 +979,27 @@ async def delete_business_service(
 
 # ============ Vapi AI Receptionist Endpoints ============
 
+_SECRET_VALUE_PATTERN = re.compile(
+    r'("(?:[\w.\-]*(?:password|passwd|secret|token|apikey|api_key|authpassword|credential)[\w.\-]*)"\s*:\s*)"[^"]*"',
+    re.IGNORECASE,
+)
+
+
+def _scrub_secrets(text: str, *, limit: int = 2000) -> str:
+    """Redact credential-shaped values from a provider error body before logging.
+
+    Vapi echoes the submitted payload on some 4xx responses. BYO-SIP provisioning
+    sends the customer's carrier SIP password through that payload, so logging the
+    raw body would persist a live telephony credential into our logs.
+    """
+    if not text:
+        return ""
+    redacted = _SECRET_VALUE_PATTERN.sub(r'\1"[REDACTED]"', text)
+    if len(redacted) > limit:
+        redacted = f"{redacted[:limit]}...[truncated]"
+    return redacted
+
+
 def _public_base_url(request: Request) -> str:
     forwarded_host = request.headers.get("x-forwarded-host", "").strip()
     forwarded_proto = request.headers.get("x-forwarded-proto", "").strip() or request.url.scheme
@@ -732,10 +1056,13 @@ def _get_ai_settings(business_id: str) -> dict:
 
 
 def _billing_allows_voice(business_id: str) -> bool:
-    if os.getenv("BYPASS_BILLING_FOR_DEMO", "false").lower() in {"1", "true", "yes", "on"}:
-        return True
-    subscription = get_subscription(business_id)
-    return is_subscription_active(subscription.get("status"))
+    """Thin shim over entitlement.evaluate_entitlement.
+
+    Kept so the existing 402 call sites read unchanged. The real resolution - trial
+    windows, paid-through-cancellation, grace periods, demo scoping - lives in
+    entitlement.py.
+    """
+    return billing_allows_voice(business_id)
 
 
 def _normalize_customer_phone(value: str) -> str:
@@ -778,7 +1105,7 @@ def _landing_demo_assistant_config() -> tuple[str, str, dict]:
 
         voice = get_supabase().table("vapi_phone_numbers").select("*").eq(
             "business_id", business_id
-        ).in_("status", ["active", "provisioning"]).limit(1).execute()
+        ).eq("is_primary", True).in_("status", ["active", "provisioning"]).limit(1).execute()
     except Exception:
         logger.warning("Unable to load landing demo Vapi config", exc_info=True)
         voice = None
@@ -830,8 +1157,25 @@ async def _ensure_vapi_tools(
     client: VapiClient,
     server_url: str,
     existing_tool_ids: Optional[list[str]],
+    stored_server_url: Optional[str] = None,
 ) -> list[str]:
     if existing_tool_ids:
+        # Tools were created once and never revisited, so changing SERVER_URL or the
+        # deploy host left every provisioned tool pointing at an address Vapi can no
+        # longer reach - silently, while the assistant kept claiming it could book.
+        if stored_server_url and stored_server_url != server_url:
+            server_block = (vapi_tool_payloads(server_url)[0] or {}).get("server")
+            repointed = 0
+            for tool_id in existing_tool_ids:
+                try:
+                    await client.update_tool(tool_id, {"server": server_block})
+                    repointed += 1
+                except Exception:
+                    logger.warning("Unable to repoint Vapi tool %s", tool_id, exc_info=True)
+            logger.info(
+                "Repointed %s/%s Vapi tools from %s to %s",
+                repointed, len(existing_tool_ids), stored_server_url, server_url,
+            )
         return existing_tool_ids
     tool_ids = []
     payloads = vapi_tool_payloads(server_url)
@@ -870,7 +1214,9 @@ async def update_ai_settings(
     else:
         sb.table("ai_receptionist_settings").insert(payload).execute()
 
-    voice = sb.table("vapi_phone_numbers").select("*").eq("business_id", business_id).limit(1).execute()
+    voice = sb.table("vapi_phone_numbers").select("*").eq(
+        "business_id", business_id
+    ).eq("is_primary", True).limit(1).execute()
     if voice.data and voice.data[0].get("vapi_assistant_id"):
         try:
             await VapiClient().update_assistant(
@@ -896,12 +1242,77 @@ async def get_business_voice(access: Tuple[str, str] = Depends(require_business_
 
     voice = get_supabase().table("vapi_phone_numbers").select("*").eq(
         "business_id", business_id
-    ).limit(1).execute()
+    ).eq("is_primary", True).limit(1).execute()
     return {
         "success": True,
         "voice": voice.data[0] if voice.data else None,
         "subscription": get_subscription(business_id),
+        # The dashboard must read `entitlement.allowed` rather than re-deriving
+        # billing semantics from a status string - the old client-side copy was
+        # missing "on_trial" and locked trialing customers out of provisioning.
+        "entitlement": evaluate_entitlement(business_id).to_public_dict(),
+        "usage": usage_summary(business_id),
         "settings": _get_ai_settings(business_id),
+    }
+
+
+def _forwarding_instructions(existing_number: str, vapi_number: Optional[str]) -> dict[str, Any]:
+    """What the office manager has to do at their carrier, in plain language."""
+    target = vapi_number or "your new Receptrix number"
+    return {
+        "mode": "forwarding",
+        "forward_from": existing_number,
+        "forward_to": target,
+        "steps": [
+            f"In your phone provider's admin portal, forward {existing_number} to {target}.",
+            "Choose 'always' / unconditional forwarding so every call reaches the receptionist.",
+            (
+                "Turn off your provider's voicemail, or set it to answer later than the "
+                "forward. If voicemail picks up first it wins the race and the AI never "
+                "gets the call - this is the most common setup failure."
+            ),
+            f"Call {existing_number} from any phone to confirm. The line verifies automatically.",
+        ],
+        "notes": [
+            "Your carrier may bill the forwarded leg; it is usually a few cents a minute.",
+            (
+                "Simultaneous calls are limited by your own phone system, not by Receptrix. "
+                "If your line handles one call at a time, a second caller still gets a busy "
+                "signal at your carrier. A SIP trunk removes that limit."
+            ),
+        ],
+    }
+
+
+@app.post("/business/voice/verify")
+@limiter.limit("10/minute")
+async def arm_line_verification(access: Tuple[str, str] = Depends(require_business_admin)):
+    """Arm the verification handshake, then wait for a real inbound call.
+
+    There is no way to prove a phone line is live except by calling it - this works
+    identically for a Vapi-managed number, a forwarded number and a SIP trunk.
+    """
+    _, business_id = access
+    from supabase_client import get_supabase
+
+    sb = get_supabase()
+    line = sb.table("vapi_phone_numbers").select("id, phone_number, forwarded_from_e164").eq(
+        "business_id", business_id
+    ).eq("is_primary", True).limit(1).execute()
+    if not line.data:
+        raise HTTPException(status_code=400, detail="Provision a phone line first.")
+
+    row = line.data[0]
+    sb.table("vapi_phone_numbers").update({
+        "verification_state": "awaiting_test_call",
+    }).eq("id", row["id"]).execute()
+
+    dial = row.get("forwarded_from_e164") or row.get("phone_number")
+    return {
+        "success": True,
+        "verification_state": "awaiting_test_call",
+        "call_this_number": dial,
+        "message": f"Call {dial} from any phone. The line verifies as soon as the call connects.",
     }
 
 
@@ -922,12 +1333,42 @@ async def provision_vapi_voice(
     server_url = _public_base_url(request)
     settings = _get_ai_settings(business_id)
 
-    current = sb.table("vapi_phone_numbers").select("*").eq("business_id", business_id).limit(1).execute()
+    connection_mode = (req.connection_mode or "vapi_managed").strip().lower()
+    if connection_mode not in {"vapi_managed", "forwarding", "byo_sip"}:
+        raise HTTPException(status_code=422, detail="Unsupported connection mode.")
+    if connection_mode == "byo_sip":
+        # The SIP trunk is stood up by hand in the Vapi dashboard until we know which
+        # carriers will actually terminate to a third party.
+        raise HTTPException(
+            status_code=501,
+            detail="SIP trunk connections are provisioned manually. Contact support to set one up.",
+        )
+
+    forwarded_from = ""
+    if connection_mode == "forwarding":
+        from vapi_agent import normalize_e164
+
+        forwarded_from = normalize_e164(req.existing_number)
+        if not forwarded_from:
+            raise HTTPException(
+                status_code=422,
+                detail="Provide the practice's existing phone number to forward from.",
+            )
+        if (req.forwarding_type or "unconditional") not in {
+            "unconditional", "busy_no_answer", "after_hours",
+        }:
+            raise HTTPException(status_code=422, detail="Unsupported forwarding type.")
+
+    current = sb.table("vapi_phone_numbers").select("*").eq(
+        "business_id", business_id
+    ).eq("is_primary", True).limit(1).execute()
     row = current.data[0] if current.data else {}
 
     try:
         client = VapiClient()
-        tool_ids = await _ensure_vapi_tools(client, server_url, row.get("vapi_tool_ids"))
+        tool_ids = await _ensure_vapi_tools(
+            client, server_url, row.get("vapi_tool_ids"), row.get("tools_server_url")
+        )
         assistant_payload = build_assistant_payload(business_id, settings, server_url, tool_ids)
 
         if row.get("vapi_assistant_id"):
@@ -949,7 +1390,7 @@ async def provision_vapi_voice(
                 "provider": "vapi",
                 "numberDesiredAreaCode": area_code,
                 "assistantId": assistant_id,
-                "name": f"Receptrix clinic line {business_id[:8]}",
+                "name": f"Receptrix line {business_id[:8]}",
                 "server": assistant_payload["server"],
             })
 
@@ -963,11 +1404,29 @@ async def provision_vapi_voice(
             "area_code": area_code,
             "status": "active",
             "vapi_tool_ids": tool_ids,
-            "hipaa_enabled": True,
+            # Follows the business record. This was hardcoded True, which asserted a
+            # compliance posture we hold no BAA for. HIPAA is a paid add-on now.
+            "hipaa_enabled": bool(assistant_payload.get("compliancePlan", {}).get("hipaaEnabled")),
+            "tools_server_url": server_url,
+            "is_primary": True,
+            "connection_mode": connection_mode,
             "updated_at": datetime.now().isoformat(),
         }
+        if connection_mode == "forwarding":
+            upsert_row["forwarded_from_e164"] = forwarded_from
+            upsert_row["forwarding_type"] = req.forwarding_type or "unconditional"
+            upsert_row["carrier_name"] = (req.carrier_name or "").strip()
+            upsert_row["forwarding_configured_at"] = datetime.now().isoformat()
+        # A line is only proven by a real inbound call, so provisioning never claims
+        # verified. The webhook flips this and starts the trial clock.
+        if row.get("verification_state") != "verified":
+            upsert_row["verification_state"] = "awaiting_test_call"
         if current.data:
-            sb.table("vapi_phone_numbers").update(upsert_row).eq("business_id", business_id).execute()
+            # Scoped to the primary line: without is_primary this rewrites every
+            # line the business owns once secondary numbers exist.
+            sb.table("vapi_phone_numbers").update(upsert_row).eq(
+                "business_id", business_id
+            ).eq("is_primary", True).execute()
         else:
             sb.table("vapi_phone_numbers").insert(upsert_row).execute()
 
@@ -976,15 +1435,30 @@ async def provision_vapi_voice(
                 "business_id": business_id,
                 "phone_number": phone_number,
                 "provider": "vapi",
-                "label": "Vapi clinic reception line",
+                "label": "Receptrix reception line",
                 "is_active": True,
             }, on_conflict="phone_number").execute()
 
-        return {"success": True, "voice": upsert_row}
+        # Map the published number too. Costs nothing, and keeps tenant resolution
+        # working if the carrier ever presents the original DID rather than the Vapi one.
+        if connection_mode == "forwarding" and forwarded_from:
+            sb.table("phone_number_mappings").upsert({
+                "business_id": business_id,
+                "phone_number": forwarded_from,
+                "provider": "forwarding",
+                "label": "Practice published number (forwarded)",
+                "is_active": True,
+            }, on_conflict="phone_number").execute()
+
+        invalidate_entitlement_cache(business_id)
+        response: dict[str, Any] = {"success": True, "voice": upsert_row}
+        if connection_mode == "forwarding":
+            response["next_steps"] = _forwarding_instructions(forwarded_from, phone_number)
+        return response
     except VapiConfigError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except httpx.HTTPStatusError as exc:
-        logger.error("Vapi provisioning failed: %s", exc.response.text)
+        logger.error("Vapi provisioning failed: %s", _scrub_secrets(exc.response.text))
         raise HTTPException(status_code=502, detail="Vapi provisioning failed.") from exc
     except Exception as exc:
         logger.exception("Vapi provisioning failed")
@@ -1004,7 +1478,9 @@ async def start_vapi_test_call(
 
     from supabase_client import get_supabase
     sb = get_supabase()
-    voice = sb.table("vapi_phone_numbers").select("*").eq("business_id", business_id).limit(1).execute()
+    voice = sb.table("vapi_phone_numbers").select("*").eq(
+        "business_id", business_id
+    ).eq("is_primary", True).limit(1).execute()
     if not voice.data:
         raise HTTPException(status_code=400, detail="Provision a Vapi number first.")
     row = voice.data[0]
@@ -1028,6 +1504,37 @@ async def start_vapi_test_call(
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
+def _claim_demo_call_slot(customer_phone: str) -> str:
+    """Reserve one public demo call against a global daily budget.
+
+    The per-IP rate limit cannot bound total spend - rotating IPs defeats it, and
+    every demo call is a real billable PSTN call on our Vapi account. This is the
+    hard ceiling. Fails closed: if the budget table is unreachable we decline rather
+    than dial.
+    """
+    try:
+        daily_limit = max(0, int(os.getenv("DEMO_CALL_DAILY_LIMIT", "25")))
+        cooldown_minutes = max(0, int(os.getenv("DEMO_CALL_COOLDOWN_MINUTES", "60")))
+    except (TypeError, ValueError):
+        daily_limit, cooldown_minutes = 25, 60
+
+    if daily_limit == 0:
+        return "daily_limit"
+
+    try:
+        from supabase_client import get_supabase
+
+        result = get_supabase().rpc("claim_demo_call_slot", {
+            "p_phone": customer_phone,
+            "p_daily_limit": daily_limit,
+            "p_cooldown_minutes": cooldown_minutes,
+        }).execute()
+        return str(result.data or "daily_limit")
+    except Exception:
+        logger.exception("Demo call budget check failed; declining the call")
+        return "unavailable"
+
+
 @app.post("/demo/call")
 @limiter.limit("3/minute")
 async def start_landing_demo_call(request: Request, req: DemoCallRequest):
@@ -1035,6 +1542,19 @@ async def start_landing_demo_call(request: Request, req: DemoCallRequest):
         raise HTTPException(status_code=422, detail="Confirm consent to receive one automated demo call.")
 
     customer_phone = _normalize_customer_phone(req.customer_phone)
+
+    claim = _claim_demo_call_slot(customer_phone)
+    if claim == "cooldown":
+        raise HTTPException(
+            status_code=429,
+            detail="We've already called this number recently. Please try again later.",
+        )
+    if claim != "ok":
+        raise HTTPException(
+            status_code=503,
+            detail="Demo calls are unavailable right now. Please book a live demo instead.",
+        )
+
     business_id, assistant_id, phone_number_id, tool_ids = _landing_demo_voice_config()
 
     base_model = await _demo_base_model(assistant_id, tool_ids)
@@ -1103,6 +1623,39 @@ async def vapi_webhook(request: Request):
     return {"success": True}
 
 
+def _confirm_line_verified(business_id: str, call: dict) -> None:
+    """Flip a line from awaiting_test_call to verified on the first real inbound call.
+
+    Also starts the trial clock. Failure here must never disturb a live call, so
+    everything is best-effort.
+    """
+    try:
+        from supabase_client import get_supabase
+
+        sb = get_supabase()
+        line = sb.table("vapi_phone_numbers").select(
+            "id, verification_state"
+        ).eq("business_id", business_id).eq("is_primary", True).limit(1).execute()
+        if not line.data:
+            return
+
+        row = line.data[0]
+        now_iso = datetime.now().isoformat()
+        updates: dict[str, Any] = {"last_inbound_call_at": now_iso}
+        newly_verified = row.get("verification_state") != "verified"
+        if newly_verified:
+            updates["verification_state"] = "verified"
+            updates["verified_at"] = now_iso
+        sb.table("vapi_phone_numbers").update(updates).eq("id", row["id"]).execute()
+
+        if newly_verified:
+            logger.info("Phone line verified for business %s by inbound call", business_id)
+            start_trial_if_unstarted(business_id)
+            invalidate_entitlement_cache(business_id)
+    except Exception:
+        logger.warning("Unable to confirm line verification", exc_info=True)
+
+
 def _record_vapi_call_event(message: dict[str, object]) -> None:
     try:
         from vapi_agent import resolve_business_from_vapi_message
@@ -1122,6 +1675,11 @@ def _record_vapi_call_event(message: dict[str, object]) -> None:
                 create_call_log(call_sid=call_id, caller_phone=caller_phone, business_id=business_id)
             except Exception:
                 pass
+            # A real inbound call is the only proof the line actually works, whether
+            # it arrived by forwarding, a SIP trunk, or a Vapi-managed number. It is
+            # also the honest moment to start the trial clock - number setup is never
+            # same-day, and starting at signup burns the trial on configuration.
+            _confirm_line_verified(business_id, call)
             return
 
         if message.get("type") == "end-of-call-report" or status in {"ended", "completed", "failed"}:
@@ -1135,6 +1693,11 @@ def _record_vapi_call_event(message: dict[str, object]) -> None:
                 transcript=None,
                 summary=None,
             )
+            if duration:
+                try:
+                    record_voice_usage(business_id, call_id, int(duration))
+                except Exception:
+                    logger.warning("Unable to meter voice usage", exc_info=True)
     except Exception:
         logger.warning("Unable to record Vapi call event", exc_info=True)
 
@@ -1392,7 +1955,7 @@ async def check_availability(
 @app.patch("/appointments/{appointment_id}/status")
 async def update_appointment(
     appointment_id: int,
-    status: str,
+    status: str, 
     access: Tuple[str, str] = Depends(require_business_access),
 ):
     """Update appointment status."""
@@ -1679,7 +2242,7 @@ async def health_check():
         if require_prod_ready:
             overall_ok = False
     else:
-        lemon_test = os.getenv("LEMONSQUEEZY_TEST_MODE", "true").strip().lower() in {"1", "true", "yes", "on"}
+        lemon_test = os.getenv("LEMONSQUEEZY_TEST_MODE", "false").strip().lower() in {"1", "true", "yes", "on"}
         checks["billing"] = f"lemonsqueezy ({'test' if lemon_test else 'live'})"
 
     if require_prod_ready:

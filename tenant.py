@@ -134,6 +134,8 @@ def get_business_config(business_id: str) -> BusinessConfig:
         contact_info=contact_info,
         timezone=biz.get("timezone", "Asia/Karachi"),
         greeting_message=biz.get("greeting_message"),
+        business_type=biz.get("business_type") or "medical_clinic",
+        hipaa_mode=bool(biz.get("hipaa_mode")),
     )
 
     _config_cache[business_id] = (config, now)

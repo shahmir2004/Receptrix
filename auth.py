@@ -19,7 +19,7 @@ from uuid import UUID
 from fastapi import HTTPException, Request
 
 from logging_config import get_logger
-from models import BusinessType, HEALTHCARE_BUSINESS_TYPES
+from models import BusinessType
 from supabase_client import create_user_auth_client, get_supabase
 
 logger = get_logger(__name__)
@@ -282,42 +282,12 @@ def _ensure_profile_exists(user_id: str) -> None:
         raise _http_error(400, "PROFILE_CREATE_FAILED", "Unable to initialize profile for this account.") from exc
 
 
-def _try_auto_link_user_to_business(user_id: str, email: str) -> list[dict[str, Any]]:
-    """Best-effort legacy recovery: link user to a matching business email when unambiguous."""
-    try:
-        normalized_email = normalize_email(email)
-    except HTTPException:
-        return []
-
-    existing = _list_memberships(user_id)
-    if existing:
-        return existing
-
-    sb = get_supabase()
-    business_lookup = sb.table("businesses").select("id, name, email").ilike(
-        "email", normalized_email
-    ).limit(2).execute()
-
-    matches = business_lookup.data or []
-    if len(matches) != 1:
-        return []
-
-    business_id = matches[0].get("id")
-    if not business_id:
-        return []
-
-    try:
-        sb.table("business_memberships").insert({
-            "user_id": user_id,
-            "business_id": business_id,
-            "role": "owner",
-        }).execute()
-    except Exception as exc:
-        msg = _extract_error_message(exc).lower()
-        if "duplicate" not in msg and "unique" not in msg:
-            return []
-
-    return _list_memberships(user_id)
+# NOTE: a `_try_auto_link_user_to_business` helper used to live here. It matched a
+# signing-in user's email against `businesses.email` and, on a single match, granted
+# them the `owner` role on that tenant. That is an account-takeover primitive: anyone
+# who guesses a tenant's contact address (office@<practice>.com is not a hard guess)
+# inherits their patient appointment book. Tenant access must only ever come from an
+# explicit invite. Do not reintroduce it - add an invite-token flow instead.
 
 
 # ============ Demo Account ============
@@ -450,10 +420,6 @@ def _ensure_business_membership_context(user_id: str, email: str, full_name: str
         is_demo = False
     if is_demo and _ensure_demo_membership(user_id):
         return _list_memberships(user_id)
-
-    memberships = _try_auto_link_user_to_business(user_id, email)
-    if memberships:
-        return memberships
 
     try:
         create_business_for_user(
@@ -672,6 +638,53 @@ def refresh_session(refresh_token: str) -> dict[str, Any]:
 
 # ============ Business Onboarding ============
 
+_STARTER_SERVICES: dict[str, list[dict[str, Any]]] = {
+    "dental_clinic": [
+        {"name": "New Patient Exam", "duration": 60},
+        {"name": "Cleaning", "duration": 45},
+        {"name": "Emergency Visit", "duration": 30},
+        {"name": "Consultation", "duration": 30},
+    ],
+    "general_business": [
+        {"name": "Consultation", "duration": 30},
+        {"name": "Standard Appointment", "duration": 60},
+    ],
+}
+
+_DEFAULT_STARTER_SERVICES = [
+    {"name": "New Patient Visit", "duration": 45},
+    {"name": "Follow-up Visit", "duration": 20},
+    {"name": "Consultation", "duration": 30},
+]
+
+
+def _seed_starter_services(sb: Any, business_id: str, business_type: str) -> None:
+    """Give a new business a working service catalogue.
+
+    Without at least one service, book_appointment can never succeed while
+    check_availability still offers slots - the assistant promises a time it cannot
+    deliver on a live call. Prices are left at 0 so nothing fictional is quoted; the
+    owner sets real ones during onboarding.
+    """
+    services = _STARTER_SERVICES.get(business_type, _DEFAULT_STARTER_SERVICES)
+    rows = [
+        {
+            "business_id": business_id,
+            "name": service["name"],
+            "price": 0,
+            "duration": service["duration"],
+            "description": "",
+            "is_active": True,
+        }
+        for service in services
+    ]
+    try:
+        sb.table("services").insert(rows).execute()
+    except Exception:
+        # Never fail signup over the starter catalogue; onboarding will surface it.
+        logger.warning("Unable to seed starter services for %s", business_id, exc_info=True)
+
+
 def create_business_for_user(
     user_id: str,
     business_name: str,
@@ -696,7 +709,10 @@ def create_business_for_user(
         )
 
     default_timezone = os.getenv("DEFAULT_BUSINESS_TIMEZONE", "America/New_York")
-    hipaa_mode = normalized_business_type in HEALTHCARE_BUSINESS_TYPES
+    # HIPAA is a paid add-on enabled per business, not an assumption made from the
+    # business type. Defaulting healthcare tenants to True asserted a compliance
+    # posture we hold no BAA for. Enabling it writes a business_addons row.
+    hipaa_mode = False
 
     now = datetime.now().isoformat()
     default_hours = {
@@ -758,6 +774,7 @@ def create_business_for_user(
             raise _http_error(409, "BUSINESS_MEMBERSHIP_EXISTS", "This account is already linked to the business.") from exc
         raise _http_error(400, "BUSINESS_CREATE_FAILED", "Unable to complete business setup during signup.") from exc
 
+    _seed_starter_services(sb, business["id"], normalized_business_type)
     return business
 
 

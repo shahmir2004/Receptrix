@@ -95,6 +95,11 @@ class BusinessConfig(BaseModel):
     contact_info: ContactInfo
     timezone: str = "Asia/Karachi"
     greeting_message: Optional[str] = None
+    # Drives the assistant persona and the compliance plan. Without these the voice
+    # layer had no way to tell a dental practice from a salon and sent every tenant
+    # the same "US medical clinic" prompt with HIPAA mode forced on.
+    business_type: str = "medical_clinic"
+    hipaa_mode: bool = False
     
 
 # ============ Caller Models ============
