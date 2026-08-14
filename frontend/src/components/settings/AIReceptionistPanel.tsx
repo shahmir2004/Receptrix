@@ -46,10 +46,23 @@ interface AiSettings {
   emergency_escalation_text: string;
 }
 
+interface Entitlement {
+  allowed: boolean;
+  state: string;
+  reason: string;
+  trial_ends_at: string | null;
+  trial_seconds_remaining: number | null;
+  included_minutes: number;
+  used_minutes: number;
+  hipaa_enabled: boolean;
+  subscription_status: string | null;
+}
+
 interface VoiceResponse {
   success: boolean;
   voice: VoiceState | null;
   subscription: Subscription;
+  entitlement?: Entitlement;
   settings: AiSettings;
 }
 
@@ -62,8 +75,12 @@ const defaultSettings: AiSettings = {
   emergency_escalation_text: 'If this is a medical emergency, please hang up and call 911.',
 };
 
+// Fallback only, for a backend that predates the entitlement payload. The client
+// must not be the authority on billing state: this list was missing 'on_trial' -
+// the exact status Lemon Squeezy sends while trialing - which left trial customers
+// staring at an "Activate Billing" button and a disabled Assign-number button.
 function isActive(status?: string) {
-  return ['active', 'paid', 'trialing'].includes((status || '').toLowerCase());
+  return ['active', 'paid', 'trialing', 'on_trial'].includes((status || '').toLowerCase());
 }
 
 export function AIReceptionistPanel() {
@@ -75,13 +92,21 @@ export function AIReceptionistPanel() {
   const [provisioning, setProvisioning] = useState(false);
   const [testCalling, setTestCalling] = useState(false);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [entitlement, setEntitlement] = useState<Entitlement | null>(null);
   const [voice, setVoice] = useState<VoiceState | null>(null);
   const [settings, setSettings] = useState<AiSettings>(defaultSettings);
   const [areaCode, setAreaCode] = useState('');
   const [testPhone, setTestPhone] = useState('');
 
   const hasBusiness = hasActiveBusinessContext();
-  const billingActive = isActive(subscription?.status);
+  // The backend owns this decision - it accounts for trials, paid-through
+  // cancellations and grace periods that a status string alone cannot express.
+  const billingActive = entitlement ? entitlement.allowed : isActive(subscription?.status);
+  const trialing = entitlement?.state === 'trialing';
+  const trialDaysLeft =
+    entitlement?.trial_seconds_remaining != null
+      ? Math.max(0, Math.ceil(entitlement.trial_seconds_remaining / 86400))
+      : null;
 
   async function loadVoice() {
     if (!hasBusiness) {
@@ -93,6 +118,7 @@ export function AIReceptionistPanel() {
       const data = await authedRequest<VoiceResponse>('/business/voice', { method: 'GET' });
       setVoice(data.voice);
       setSubscription(data.subscription);
+      setEntitlement(data.entitlement ?? null);
       setSettings({ ...defaultSettings, ...(data.settings || {}) });
       setAreaCode(data.voice?.area_code || '');
     } catch (error) {
@@ -212,14 +238,27 @@ export function AIReceptionistPanel() {
               <h3 className="font-semibold">Billing</h3>
             </div>
             <Badge className={billingActive ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-warn'}>
-              {subscription?.status || 'pending'}
+              {entitlement?.state || subscription?.status || 'pending'}
             </Badge>
           </div>
           <p className="text-2xl font-bold text-ink">{formatPlanPrice(subscription?.plan)}</p>
-          <p className="mt-1 text-sm text-ink3">{subscription?.plan?.name || 'Clinic plan'}</p>
-          {!billingActive && (
+          <p className="mt-1 text-sm text-ink3">{subscription?.plan?.name || 'Practice plan'}</p>
+          {trialing && trialDaysLeft !== null && (
+            <p className="mt-2 text-sm text-warn">
+              {trialDaysLeft === 0
+                ? 'Trial ends today.'
+                : `Trial ends in ${trialDaysLeft} day${trialDaysLeft === 1 ? '' : 's'}.`}
+            </p>
+          )}
+          {entitlement?.state === 'degraded' && (
+            <p className="mt-2 text-sm text-warn">
+              Your trial has ended. Calls are being answered with a take-a-message
+              greeting until you activate billing.
+            </p>
+          )}
+          {(!billingActive || trialing) && (
             <Button onClick={startCheckout} disabled={billing} className="mt-4 w-full grad-primary text-white shadow-btn-primary hover:opacity-90">
-              {billing ? 'Opening...' : 'Activate Billing'}
+              {billing ? 'Opening...' : trialing ? 'Activate Billing Now' : 'Activate Billing'}
             </Button>
           )}
         </div>

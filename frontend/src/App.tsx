@@ -10,6 +10,7 @@ import CalendarView from './pages/dashboard/CalendarView';
 import AppointmentsView from './pages/dashboard/AppointmentsView';
 import CallLogsView from './pages/dashboard/CallLogsView';
 import FrontDeskView from './pages/dashboard/FrontDeskView';
+import BillingView from './pages/dashboard/BillingView';
 import SettingsView from './pages/dashboard/SettingsView';
 import CallAgentView from './pages/dashboard/CallAgentView';
 
@@ -107,6 +108,7 @@ export default function App() {
             </RequireBusiness>
           }
         />
+        <Route path="/dashboard/billing" element={<BillingView />} />
         <Route path="/dashboard/settings" element={<SettingsView />} />
       </Route>
 

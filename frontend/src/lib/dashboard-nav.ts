@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   CalendarRange,
+  CreditCard,
   Headset,
   LayoutGrid,
   PenLine,
@@ -41,6 +42,7 @@ export const NAV_GROUPS: NavGroup[] = [
     heading: 'Configure',
     items: [
       { to: '/dashboard/front-desk', label: 'Front desk setup', icon: PenLine, needsBusiness: true },
+      { to: '/dashboard/billing', label: 'Billing', icon: CreditCard, needsBusiness: true },
       { to: '/dashboard/settings', label: 'Settings', icon: Settings },
     ],
   },
@@ -79,6 +81,10 @@ const VIEW_META: Record<string, ViewMeta> = {
   '/dashboard/calendar': {
     title: 'Calendar',
     sub: 'Every booking, month by month and hour by hour.',
+  },
+  '/dashboard/billing': {
+    title: 'Billing',
+    sub: 'Your plan, minutes used this period, and payment.',
   },
   '/dashboard/call-agent': {
     title: 'Call agent',
