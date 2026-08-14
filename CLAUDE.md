@@ -4,7 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with th
 
 ## What Receptrix Is
 
-Receptrix is a multi-tenant AI voice receptionist SaaS for clinics and service businesses. A medical clinic activates the $299.99/month Lemon Squeezy plan; a dental clinic activates the $399.99/month plan; a general business activates the $199.99/month plan. Each business provisions a Vapi-owned US phone number, configures its AI receptionist, and books appointments into Supabase-scoped tenant data.
+Receptrix is a multi-tenant AI voice receptionist SaaS for clinics and service businesses. Each business gets a phone line answered by a Vapi assistant, configures its receptionist, and books appointments into Supabase-scoped tenant data.
+
+Pricing is **per business**, not per business type. Commercial terms live in the `business_plans` table (price, included minutes, overage rate, onboarding fee and any concession, trial length, `service_state`). The old `$199.99 / $299.99 / $399.99` business-type plans in `billing.py` are legacy and being retired; do not add new logic that derives price from `business_type`. The `pricing_plans` table is a template catalog for pre-filling a sales form only.
+
+Full pricing rationale and unit economics: `docs/pricing-and-unit-economics.md`.
 
 ## Development Commands
 
@@ -47,9 +51,12 @@ Key modules:
 
 ## Production Rules
 
-- Vapi is the only voice, AI call, and phone-number provider.
-- Do not reintroduce alternate telephony providers.
-- Medical clinic assistants must use `compliancePlan.hipaaEnabled=true`.
+- Vapi is the only voice and AI call provider. All calls terminate on Vapi.
+- A customer's number may reach Vapi three ways, tracked by `vapi_phone_numbers.connection_mode`: `vapi_managed` (we buy the number), `forwarding` (their carrier forwards to our Vapi DID), or `byo_sip` (their carrier terminates a SIP trunk to Vapi). This is not an alternate voice provider - do not collapse it back to Vapi-only numbers.
+- SIP credentials are never stored in Postgres. They transit to Vapi once; we keep only `vapi_credential_id`. There is no KMS here and the backend bypasses RLS with the service-role key.
+- **HIPAA is a paid add-on, not a default.** `compliancePlan.hipaaEnabled` follows the per-business setting and defaults false. `artifactPlan` (recordings, transcripts, logging all disabled) stays on for *every* tenant unconditionally - never make it depend on the add-on.
+- Entitlement decisions belong in `entitlement.py`. Do not re-derive billing state from a status string, and never in the frontend.
+- A phone line is only `verified` by a real inbound call. The trial clock starts there, not at signup.
 - Do not store Vapi recordings, transcripts, or PHI-bearing call artifacts.
 - Do not send PHI to Lemon Squeezy.
 - Use `business_id` for every tenant-scoped query and write.
