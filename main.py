@@ -54,9 +54,7 @@ from auth import (
 from tenant import get_business_config
 from logging_config import configure_logging, get_logger
 from billing import (
-    demo_bypass_allows,
     get_subscription,
-    is_subscription_active,
     persist_webhook_result,
     plan_terms,
     pricing_plans,
@@ -65,7 +63,6 @@ from payments import (
     ProviderNotConfigured,
     get_provider,
     get_provider_by_name,
-    provider_name_for,
 )
 from entitlement import (
     billing_allows_voice,
@@ -1286,7 +1283,10 @@ def _forwarding_instructions(existing_number: str, vapi_number: Optional[str]) -
 
 @app.post("/business/voice/verify")
 @limiter.limit("10/minute")
-async def arm_line_verification(access: Tuple[str, str] = Depends(require_business_admin)):
+async def arm_line_verification(
+    request: Request,
+    access: Tuple[str, str] = Depends(require_business_admin),
+):
     """Arm the verification handshake, then wait for a real inbound call.
 
     There is no way to prove a phone line is live except by calling it - this works
